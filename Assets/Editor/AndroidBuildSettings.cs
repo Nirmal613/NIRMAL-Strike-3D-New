@@ -1,15 +1,29 @@
-
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using System.IO;
 
-public class AndroidBuildSettings
+public static class AndroidBuildSettings
 {
     [MenuItem("NIRMAL STRIKE 3D/Build Android APK")]
     public static void BuildAPK()
     {
-        string[] scenes = new string[0];
+        string[] scenes =
+        {
+            "Assets/Scenes/MainMenu.unity",
+            "Assets/Scenes/GameScene.unity"
+        };
 
+        foreach (string scene in scenes)
+        {
+            if (!File.Exists(scene))
+            {
+                Debug.LogError("Missing scene: " + scene + ". Run Create Complete Prototype Scenes first.");
+                return;
+            }
+        }
+
+        Directory.CreateDirectory("Build");
         BuildPlayerOptions options = new BuildPlayerOptions
         {
             scenes = scenes,
@@ -19,10 +33,9 @@ public class AndroidBuildSettings
         };
 
         BuildReport report = BuildPipeline.BuildPlayer(options);
-
         if (report.summary.result == BuildResult.Succeeded)
-            Debug.Log("NIRMAL STRIKE 3D APK Build Successful!");
+            Debug.Log("APK created: Build/NIRMAL-Strike-3D.apk");
         else
-            Debug.LogError("APK Build Failed!");
+            Debug.LogError("APK build failed: " + report.summary.result);
     }
 }
