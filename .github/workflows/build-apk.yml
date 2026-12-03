@@ -1,0 +1,27 @@
+name: NIRMAL Strike 3D Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Check Unity Project
+        run: |
+          if [ ! -f "ProjectSettings/ProjectVersion.txt" ]; then
+            echo "ERROR: Unity Project not found!"
+            exit 1
+          fi
+          echo "Unity project detected."
+
+      - name: Build APK Placeholder Check
+        run: |
+          echo "Project detected."
+          echo "Unity Android build requires Unity license and build configuration."
+          
