@@ -7,36 +7,93 @@ public class EnemySpawner : MonoBehaviour
     public static EnemySpawner Instance;
 
     [Header("Enemy Settings")]
-    public int enemyCount = 3;
-    public float spawnRadius = 35f;
-    public float respawnDelay = 2f;
+    [Min(1)] public int enemyCount = 3;
+    [Min(5f)] public float spawnRadius = 35f;
+    [Min(0.1f)] public float respawnDelay = 2f;
 
     [Header("Spawn Position")]
     public float spawnHeight = 1f;
-    public float minimumSpawnDistance = 15f;
+    [Min(1f)] public float minimumSpawnDistance = 15f;
 
+    [Header("Spawn Safety")]
+    public int maxSpawnAttempts = 30;
+    public Transform player;
+    
     private int nextEnemyId = 1;
+    private bool isDuplicate = false;
 
     void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            isDuplicate = true;
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
     }
 
     void Start()
     {
+        if (isDuplicate)
+            return;
+
+        FindPlayer();
+
         for (int i = 0; i < enemyCount; i++)
         {
             Vector3 position;
 
-            if (i == 0)
-                position = new Vector3(0f, spawnHeight, 25f);
-            else if (i == 1)
-                position = new Vector3(15f, spawnHeight, 30f);
-            else
-                position = new Vector3(-15f, spawnHeight, 35f);
-
-            SpawnEnemy(position);
+            if (TryGetSpawnPosition(out position))
+            {
+                SpawnEnemy(position);
+            }
         }
+    }
+
+    void FindPlayer()
+    {
+        if (player != null)
+            return;
+
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+
+        if (playerObject != null)
+            player = playerObject.transform;
+
+        if (player == null)
+            Debug.LogWarning("EnemySpawner: Player not found. Set Player reference or Player tag.");
+    }
+
+    bool TryGetSpawnPosition(out Vector3 position)
+    {
+        position = Vector3.zero;
+
+        for (int i = 0; i < maxSpawnAttempts; i++)
+        {
+            Vector2 randomPosition =
+                Random.insideUnitCircle * spawnRadius;
+
+            if (randomPosition.magnitude < minimumSpawnDistance)
+                continue;
+
+            Vector3 candidate = new Vector3(
+                randomPosition.x,
+                spawnHeight,
+                randomPosition.y
+            );
+
+            if (player != null &&
+                Vector3.Distance(candidate, player.position) < minimumSpawnDistance)
+                continue;
+
+            position = candidate;
+            return true;
+        }
+
+        Debug.LogWarning("EnemySpawner: Could not find a safe spawn position.");
+        return false;
     }
 
     void SpawnEnemy(Vector3 position)
@@ -52,7 +109,7 @@ public class EnemySpawner : MonoBehaviour
         enemy.name = "Enemy Soldier " + nextEnemyId++;
 
         enemy.transform.position = position;
-        enemy.transform.localScale = new Vector3(1f, 1f, 1f);
+        enemy.transform.localScale = Vector3.one;
 
         Renderer enemyRenderer = enemy.GetComponent<Renderer>();
 
@@ -70,6 +127,9 @@ public class EnemySpawner : MonoBehaviour
 
     public void RespawnEnemy()
     {
+        if (isDuplicate)
+            return;
+
         if (GameManager.Instance != null &&
             GameManager.Instance.gameEnded)
             return;
@@ -85,21 +145,14 @@ public class EnemySpawner : MonoBehaviour
             GameManager.Instance.gameEnded)
             yield break;
 
-        Vector2 randomPosition;
+        FindPlayer();
 
-        do
+        Vector3 position;
+
+        if (TryGetSpawnPosition(out position))
         {
-            randomPosition = Random.insideUnitCircle * spawnRadius;
+            SpawnEnemy(position);
         }
-        while (randomPosition.magnitude < minimumSpawnDistance);
-
-        Vector3 position = new Vector3(
-            randomPosition.x,
-            spawnHeight,
-            randomPosition.y
-        );
-
-        SpawnEnemy(position);
     }
 
     void OnDestroy()
