@@ -13,13 +13,23 @@ public class PlayerWeaponController : MonoBehaviour
 
     private float nextFireTime;
     private WeaponManager weaponManager;
+    private WeaponReloadSystem reloadSystem;
 
     void Start()
     {
-        weaponManager = FindObjectOfType<WeaponManager>();
+        FindWeaponSystems();
 
         if (playerCamera == null)
             playerCamera = Camera.main;
+    }
+
+    void FindWeaponSystems()
+    {
+        if (weaponManager == null)
+            weaponManager = FindObjectOfType<WeaponManager>();
+
+        if (reloadSystem == null)
+            reloadSystem = WeaponReloadSystem.Instance;
     }
 
     public void Fire()
@@ -31,11 +41,7 @@ public class PlayerWeaponController : MonoBehaviour
         if (Time.time < nextFireTime)
             return;
 
-        if (weaponManager == null)
-            weaponManager = FindObjectOfType<WeaponManager>();
-
-        if (playerCamera == null)
-            playerCamera = Camera.main;
+        FindWeaponSystems();
 
         if (weaponManager == null || playerCamera == null)
             return;
@@ -46,8 +52,29 @@ public class PlayerWeaponController : MonoBehaviour
         if (weapon == null)
             return;
 
+        if (reloadSystem != null)
+        {
+            if (!reloadSystem.CanShoot())
+                return;
+        }
+        else
+        {
+            if (!weaponManager.HasAmmo())
+                return;
+        }
+
         float fireRate = Mathf.Max(0.01f, weapon.fireRate);
+
         nextFireTime = Time.time + fireRate;
+
+        if (reloadSystem != null)
+        {
+            reloadSystem.UseBullet();
+        }
+        else
+        {
+            weaponManager.UseAmmo();
+        }
 
         if (muzzleFlash != null)
             muzzleFlash.Play();
@@ -69,7 +96,9 @@ public class PlayerWeaponController : MonoBehaviour
 
             if (enemy != null)
             {
-                enemy.TakeDamage(Mathf.Max(0f, weapon.damage));
+                enemy.TakeDamage(
+                    Mathf.Max(0, weapon.damage)
+                );
 
                 if (AudioManager.Instance != null)
                     AudioManager.Instance.PlayHit();
