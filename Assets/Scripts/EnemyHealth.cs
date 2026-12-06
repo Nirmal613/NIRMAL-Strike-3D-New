@@ -11,22 +11,16 @@ public class EnemyHealth : MonoBehaviour
     public Slider healthBar;
 
     private float currentHealth;
-    private bool isDead = false;
+    private bool isDead;
 
-    public float CurrentHealth
-    {
-        get { return currentHealth; }
-    }
+    public float CurrentHealth => currentHealth;
+    public bool IsDead => isDead;
 
-    public bool IsDead
-    {
-        get { return isDead; }
-    }
-
-    void Start()
+    void Awake()
     {
         maxHealth = Mathf.Max(1f, maxHealth);
         currentHealth = maxHealth;
+        isDead = false;
 
         UpdateHealthBar();
     }
@@ -39,17 +33,13 @@ public class EnemyHealth : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayHit();
 
-        currentHealth = Mathf.Max(
-            0f,
-            currentHealth - damage
-        );
+        currentHealth = Mathf.Max(0f, currentHealth - damage);
 
         UpdateHealthBar();
 
         Debug.Log(
-            gameObject.name +
-            " HEALTH: " + currentHealth +
-            "/" + maxHealth
+            gameObject.name + " HEALTH: " +
+            currentHealth + "/" + maxHealth
         );
 
         if (currentHealth <= 0f)
