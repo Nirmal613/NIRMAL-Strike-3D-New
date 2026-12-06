@@ -7,28 +7,19 @@ public class PlayerHealth : MonoBehaviour
     public float maxHealth = 100f;
     public float currentHealth = 100f;
 
-    private bool isDead = false;
+    private bool isDead;
 
-    public bool IsDead
-    {
-        get { return isDead; }
-    }
+    public bool IsDead => isDead;
 
-    public float HealthPercentage
-    {
-        get
-        {
-            return maxHealth > 0f
-                ? currentHealth / maxHealth
-                : 0f;
-        }
-    }
+    public float HealthPercentage =>
+        maxHealth > 0f
+            ? Mathf.Clamp01(currentHealth / maxHealth)
+            : 0f;
 
-    void Start()
+    void Awake()
     {
         maxHealth = Mathf.Max(1f, maxHealth);
         currentHealth = maxHealth;
-
         isDead = false;
 
         Debug.Log("PLAYER HEALTH: " + currentHealth);
@@ -68,7 +59,7 @@ public class PlayerHealth : MonoBehaviour
         }
         else
         {
-            Time.timeScale = 0f;
+            Debug.LogError("GameManager not found!");
         }
     }
 
@@ -82,9 +73,7 @@ public class PlayerHealth : MonoBehaviour
             currentHealth + amount
         );
 
-        Debug.Log(
-            "PLAYER HEALED: " + currentHealth
-        );
+        Debug.Log("PLAYER HEALED: " + currentHealth);
     }
 
     public void RestoreFullHealth()
