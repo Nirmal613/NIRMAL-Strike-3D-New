@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
@@ -11,6 +12,10 @@ public class PlayerMovement : MonoBehaviour
     public Transform playerCamera;
     public float lookSensitivity = 0.15f;
     public float maxLookAngle = 80f;
+
+    [Header("Touch Controls")]
+    public float joystickRadius = 100f;
+    public float lookMultiplier = 1f;
 
     private CharacterController controller;
     private Vector3 velocity;
@@ -33,6 +38,7 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
+        lookInput = Vector2.zero;
         HandleTouchInput();
 
         float horizontal = moveInput.x;
@@ -49,14 +55,11 @@ public class PlayerMovement : MonoBehaviour
                 Input.GetAxis("Mouse Y") * 10f
             );
         }
-        else
-        {
-            lookInput = Vector2.zero;
-        }
 #endif
 
-        Vector3 move = transform.right * horizontal
-                     + transform.forward * vertical;
+        Vector3 move =
+            transform.right * horizontal +
+            transform.forward * vertical;
 
         controller.Move(move * moveSpeed * Time.deltaTime);
 
@@ -76,22 +79,17 @@ public class PlayerMovement : MonoBehaviour
         for (int i = 0; i < Input.touchCount; i++)
         {
             Touch touch = Input.GetTouch(i);
-            if (touch.position.x > Screen.width * 0.60f &&
-               touch.position.y < Screen.height * 0.32f)
-        {
-            continue;
-    }
 
             if (touch.phase == TouchPhase.Began)
             {
-                if (touch.position.x < Screen.width * 0.5f
-                    && moveFinger == -1)
+                if (touch.position.x < Screen.width * 0.5f &&
+                    moveFinger == -1)
                 {
                     moveFinger = touch.fingerId;
                     moveStart = touch.position;
                 }
-                else if (touch.position.x >= Screen.width * 0.5f
-                         && lookFinger == -1)
+                else if (touch.position.x >= Screen.width * 0.5f &&
+                         lookFinger == -1)
                 {
                     lookFinger = touch.fingerId;
                 }
@@ -100,23 +98,28 @@ public class PlayerMovement : MonoBehaviour
             if (touch.fingerId == moveFinger)
             {
                 Vector2 delta = touch.position - moveStart;
+
                 moveInput = Vector2.ClampMagnitude(
-                    delta / 100f, 1f
+                    delta / joystickRadius, 1f
                 );
 
                 if (touch.phase == TouchPhase.Ended ||
                     touch.phase == TouchPhase.Canceled)
+                {
                     moveFinger = -1;
+                }
             }
 
             if (touch.fingerId == lookFinger)
             {
                 if (touch.phase == TouchPhase.Moved)
-                    lookInput += touch.deltaPosition;
+                    lookInput += touch.deltaPosition * lookMultiplier;
 
                 if (touch.phase == TouchPhase.Ended ||
                     touch.phase == TouchPhase.Canceled)
+                {
                     lookFinger = -1;
+                }
             }
         }
     }
@@ -140,7 +143,5 @@ public class PlayerMovement : MonoBehaviour
 
         playerCamera.localRotation =
             Quaternion.Euler(cameraPitch, 0f, 0f);
-
-        lookInput = Vector2.zero;
     }
 }
