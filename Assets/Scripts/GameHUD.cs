@@ -1,16 +1,21 @@
+
 using UnityEngine;
 
 public class GameHUD : MonoBehaviour
 {
     private PlayerHealth health;
     private GunController gun;
-    private Camera fpsCamera;
 
     void Start()
     {
         health = GetComponent<PlayerHealth>();
         gun = GetComponent<GunController>();
-        fpsCamera = GetComponentInChildren<Camera>();
+
+        if (health == null)
+            health = GetComponentInParent<PlayerHealth>();
+
+        if (gun == null)
+            gun = GetComponentInParent<GunController>();
     }
 
     void OnGUI()
@@ -21,24 +26,47 @@ public class GameHUD : MonoBehaviour
         float w = Screen.width;
         float h = Screen.height;
 
-        float hp = health != null ? health.currentHealth : 100f;
-        int ammo = gun != null ? gun.currentAmmo : 0;
+        // HEALTH
+        float hp = health != null
+            ? health.currentHealth
+            : 100f;
 
-        GUI.Box(new Rect(15, 15, 190, 45), "HEALTH: " + hp.ToString("0"));
-        GUI.Box(new Rect(15, 65, 190, 45), "AMMO: " + ammo);
+        // AMMO
+        int ammo = gun != null
+            ? gun.currentAmmo
+            : 0;
 
+        GUI.Box(
+            new Rect(15, 15, 190, 45),
+            "HEALTH: " + hp.ToString("0")
+        );
+
+        GUI.Box(
+            new Rect(15, 65, 190, 45),
+            "AMMO: " + ammo
+        );
+
+        // KILLS
         int kills = GameManager.Instance != null
-            ? GameManager.Instance.totalKills : 0;
+            ? GameManager.Instance.totalKills
+            : 0;
 
         int target = GameManager.Instance != null
-    ? GameManager.Instance.targetKills : 3;
+            ? GameManager.Instance.targetKills
+            : 3;
 
         GUI.Box(
             new Rect(15, 115, 220, 45),
-            "KILLS: " + kills + "/" + target);
-        GUI.Label(
-            new Rect(w / 2 - 15, h / 2 - 25, 40, 40),"+" );
+            "KILLS: " + kills + "/" + target
+        );
 
+        // CROSSHAIR
+        GUI.Label(
+            new Rect(w / 2 - 15, h / 2 - 25, 40, 40),
+            "+"
+        );
+
+        // FIRE AND RELOAD BUTTONS
         if (gun != null)
         {
             if (GUI.RepeatButton(
@@ -56,6 +84,7 @@ public class GameHUD : MonoBehaviour
             }
         }
 
+        // MISSION STATUS
         if (GameManager.Instance != null &&
             GameManager.Instance.gameEnded)
         {
