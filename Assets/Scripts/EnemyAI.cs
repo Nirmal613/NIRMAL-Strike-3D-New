@@ -18,9 +18,7 @@ public class EnemyAI : MonoBehaviour
 
     private Transform player;
     private PlayerHealth playerHealth;
-
     private float nextAttack;
-    private bool isAttacking;
 
     void Start()
     {
@@ -60,8 +58,6 @@ public class EnemyAI : MonoBehaviour
 
         if (distance > attackDistance)
         {
-            isAttacking = false;
-
             Vector3 targetPosition = new Vector3(
                 player.position.x,
                 transform.position.y,
@@ -74,12 +70,9 @@ public class EnemyAI : MonoBehaviour
                 moveSpeed * Time.deltaTime
             );
         }
-        else
+        else if (Time.time >= nextAttack)
         {
-            isAttacking = true;
-
-            if (Time.time >= nextAttack)
-                AttackPlayer();
+            AttackPlayer();
         }
     }
 
@@ -92,14 +85,10 @@ public class EnemyAI : MonoBehaviour
 
         player = target.transform;
 
-        playerHealth =
-            target.GetComponent<PlayerHealth>();
+        playerHealth = target.GetComponent<PlayerHealth>();
 
         if (playerHealth == null)
-        {
-            playerHealth =
-                target.GetComponentInParent<PlayerHealth>();
-        }
+            playerHealth = target.GetComponentInParent<PlayerHealth>();
     }
 
     void AttackPlayer()
@@ -110,9 +99,9 @@ public class EnemyAI : MonoBehaviour
             return;
         }
 
-        nextAttack = Time.time + attackDelay;
+        nextAttack = Time.time + Mathf.Max(0.1f, attackDelay);
 
-        playerHealth.TakeDamage(attackDamage);
+        playerHealth.TakeDamage(Mathf.Max(0f, attackDamage));
 
         Debug.Log(
             gameObject.name +
