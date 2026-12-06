@@ -20,6 +20,8 @@ public class GameManager : MonoBehaviour
     private GUIStyle gameOverStyle;
     private GUIStyle buttonStyle;
 
+    private bool stylesInitialized = false;
+
     void Awake()
     {
         if (Instance != null && Instance != this)
@@ -37,6 +39,9 @@ public class GameManager : MonoBehaviour
 
         FindPlayerHealth();
         LoadMissionTarget();
+
+        targetKills = Mathf.Max(1, targetKills);
+        totalKills = Mathf.Max(0, totalKills);
     }
 
     void FindPlayerHealth()
@@ -79,8 +84,7 @@ public class GameManager : MonoBehaviour
             totalKills + "/" + targetKills
         );
 
-        if (targetKills > 0 &&
-            totalKills >= targetKills)
+        if (totalKills >= targetKills)
         {
             EndGame(true);
         }
@@ -103,46 +107,54 @@ public class GameManager : MonoBehaviour
 
     public void ResetGame()
     {
-        totalKills = 0;
-        gameEnded = false;
-        missionWon = false;
-
-        Time.timeScale = 1f;
-
-        if (playerHealth != null)
-            playerHealth.RestoreFullHealth();
-
-        Debug.Log("GAME RESET");
+        RestartScene();
     }
 
     public void RestartScene()
     {
         Time.timeScale = 1f;
 
-        SceneManager.LoadScene(
-            SceneManager.GetActiveScene().buildIndex
+        Scene activeScene = SceneManager.GetActiveScene();
+
+        SceneManager.LoadScene(activeScene.buildIndex);
+    }
+
+    void InitializeStyles()
+    {
+        if (stylesInitialized)
+            return;
+
+        int fontSize = Mathf.Clamp(
+            Screen.height / 35,
+            14,
+            28
         );
+
+        hudStyle = new GUIStyle(GUI.skin.label);
+        hudStyle.fontSize = fontSize;
+        hudStyle.fontStyle = FontStyle.Bold;
+        hudStyle.normal.textColor = Color.white;
+
+        gameOverStyle = new GUIStyle(GUI.skin.label);
+        gameOverStyle.fontSize = Mathf.Clamp(
+            Screen.height / 18,
+            22,
+            42
+        );
+        gameOverStyle.alignment = TextAnchor.MiddleCenter;
+        gameOverStyle.fontStyle = FontStyle.Bold;
+        gameOverStyle.normal.textColor = Color.white;
+
+        buttonStyle = new GUIStyle(GUI.skin.button);
+        buttonStyle.fontSize = fontSize;
+        buttonStyle.fontStyle = FontStyle.Bold;
+
+        stylesInitialized = true;
     }
 
     void OnGUI()
     {
-        if (hudStyle == null)
-        {
-            hudStyle = new GUIStyle(GUI.skin.label);
-            hudStyle.fontSize = 22;
-            hudStyle.fontStyle = FontStyle.Bold;
-            hudStyle.normal.textColor = Color.white;
-
-            gameOverStyle = new GUIStyle(GUI.skin.label);
-            gameOverStyle.fontSize = 34;
-            gameOverStyle.alignment = TextAnchor.MiddleCenter;
-            gameOverStyle.fontStyle = FontStyle.Bold;
-            gameOverStyle.normal.textColor = Color.white;
-
-            buttonStyle = new GUIStyle(GUI.skin.button);
-            buttonStyle.fontSize = 22;
-            buttonStyle.fontStyle = FontStyle.Bold;
-        }
+        InitializeStyles();
 
         if (!gameEnded)
         {
@@ -159,53 +171,66 @@ public class GameManager : MonoBehaviour
         if (playerHealth == null)
             FindPlayerHealth();
 
+        float scale = Mathf.Clamp(
+            Screen.height / 800f,
+            0.75f,
+            1.5f
+        );
+
+        float barWidth = 200f * scale;
+
         GUI.Label(
-            new Rect(20, 20, 300, 35),
+            new Rect(15, 15, 300, 35),
             "KILLS: " + totalKills + "/" + targetKills,
             hudStyle
         );
 
-        if (playerHealth != null)
-        {
-            float barWidth = 220f;
-            float healthPercent =
-                playerHealth.HealthPercentage;
+        if (playerHealth == null)
+            return;
 
-            GUI.Label(
-                new Rect(20, 60, 250, 30),
-                "PLAYER HEALTH",
-                hudStyle
-            );
+        GUI.Label(
+            new Rect(15, 55, 250, 30),
+            "PLAYER HEALTH",
+            hudStyle
+        );
 
-            GUI.Box(
-                new Rect(20, 95, barWidth, 22),
-                ""
-            );
+        GUI.Box(
+            new Rect(15, 90, barWidth, 22),
+            ""
+        );
 
-            Color oldColor = GUI.color;
+        float healthPercent = Mathf.Clamp01(
+            playerHealth.HealthPercentage
+        );
 
-            GUI.color = Color.green;
+        Color oldColor = GUI.color;
 
-            GUI.Box(
-                new Rect(
-                    22,
-                    97,
-                    (barWidth - 4) * healthPercent,
-                    18
-                ),
-                ""
-            );
+        GUI.color = Color.green;
 
-            GUI.color = oldColor;
+        GUI.Box(
+            new Rect(
+                17,
+                92,
+                (barWidth - 4) * healthPercent,
+                18
+            ),
+            ""
+        );
 
-            GUI.Label(
-                new Rect(250, 90, 100, 30),
-                Mathf.RoundToInt(
-                    playerHealth.currentHealth
-                ) + " HP",
-                hudStyle
-            );
-        }
+        GUI.color = oldColor;
+
+        GUI.Label(
+            new Rect(
+                barWidth + 25,
+                85,
+                110,
+                35
+            ),
+            Mathf.RoundToInt(
+                playerHealth.currentHealth
+            ) + " HP",
+            hudStyle
+        );
     }
 
     void DrawGameOver()
@@ -213,15 +238,20 @@ public class GameManager : MonoBehaviour
         float centerX = Screen.width / 2f;
         float centerY = Screen.height / 2f;
 
+        float panelWidth = Mathf.Min(
+            440f,
+            Screen.width - 30f
+        );
+
         string message = missionWon
             ? "MISSION COMPLETE!"
             : "MISSION FAILED!";
 
         GUI.Label(
             new Rect(
-                centerX - 220,
+                centerX - panelWidth / 2f,
                 centerY - 100,
-                440,
+                panelWidth,
                 60
             ),
             message,
@@ -230,9 +260,9 @@ public class GameManager : MonoBehaviour
 
         GUI.Label(
             new Rect(
-                centerX - 150,
+                centerX - panelWidth / 2f,
                 centerY - 35,
-                300,
+                panelWidth,
                 40
             ),
             "TOTAL KILLS: " + totalKills,
@@ -257,6 +287,8 @@ public class GameManager : MonoBehaviour
     void OnDestroy()
     {
         if (Instance == this)
+        {
             Instance = null;
+        }
     }
 }
