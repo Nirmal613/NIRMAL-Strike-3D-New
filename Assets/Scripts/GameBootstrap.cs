@@ -58,8 +58,11 @@ public class GameBootstrap : MonoBehaviour
 
     void CreateWorld()
     {
-        Material ground = MakeMaterial(new Color(0.25f, 0.28f, 0.25f));
-        Material road = MakeMaterial(new Color(0.12f, 0.12f, 0.14f));
+        Material ground = MakeMaterial(
+            new Color(0.25f, 0.28f, 0.25f));
+
+        Material road = MakeMaterial(
+            new Color(0.12f, 0.12f, 0.14f));
 
         GameObject floor =
             GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -104,15 +107,15 @@ public class GameBootstrap : MonoBehaviour
 
                 building.name = "City Building";
 
-                building.transform.position = new Vector3(
-                    x * 13, height / 2f, z * 13
-                );
+                building.transform.position =
+                    new Vector3(x * 13, height / 2f, z * 13);
 
-                building.transform.localScale = new Vector3(
-                    Random.Range(7f, 10f),
-                    height,
-                    Random.Range(7f, 10f)
-                );
+                building.transform.localScale =
+                    new Vector3(
+                        Random.Range(7f, 10f),
+                        height,
+                        Random.Range(7f, 10f)
+                    );
 
                 Material buildingMaterial = MakeMaterial(
                     new Color(
@@ -147,7 +150,9 @@ public class GameBootstrap : MonoBehaviour
 
         cameraObject.tag = "MainCamera";
         cameraObject.transform.SetParent(player.transform);
-        cameraObject.transform.localPosition = new Vector3(0, 0.65f, 0);
+        cameraObject.transform.localPosition =
+            new Vector3(0, 0.65f, 0);
+
         cameraObject.transform.localRotation = Quaternion.identity;
 
         Camera camera = cameraObject.AddComponent<Camera>();
@@ -162,6 +167,7 @@ public class GameBootstrap : MonoBehaviour
 
         player.AddComponent<GunController>();
         player.AddComponent<PlayerHealth>();
+        player.AddComponent<MobileActionButtons>();
         player.AddComponent<GameHUD>();
     }
 
