@@ -3,7 +3,7 @@ using UnityEngine;
 public class BulletEffect : MonoBehaviour
 {
     public float lifetime = 2f;
-    public float effectSize = 0.15f;
+    public float effectSize = 0.12f;
 
     void Start()
     {
@@ -17,21 +17,26 @@ public class BulletEffect : MonoBehaviour
         );
 
         impact.name = "Bullet Impact";
+        impact.transform.position = position + normal * 0.01f;
+        impact.transform.localScale = Vector3.one * 0.12f;
 
-        impact.transform.position = position;
-        impact.transform.localScale =
-            Vector3.one * 0.12f;
+        Renderer renderer = impact.GetComponent<Renderer>();
 
-        Renderer rend = impact.GetComponent<Renderer>();
+        if (renderer != null)
+        {
+            Material material = new Material(
+                Shader.Find("Standard")
+            );
 
-        if (rend != null)
-            rend.material.color = Color.yellow;
+            material.color = new Color(0.08f, 0.07f, 0.06f);
+            renderer.material = material;
+        }
 
-        Collider col = impact.GetComponent<Collider>();
+        Collider collider = impact.GetComponent<Collider>();
 
-        if (col != null)
-            Destroy(col);
+        if (collider != null)
+            Destroy(collider);
 
-        Destroy(impact, 0.3f);
+        Destroy(impact, 3f);
     }
 }
