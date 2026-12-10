@@ -3,10 +3,7 @@ using UnityEngine;
 public class AchievementSystem : MonoBehaviour
 {
     public static AchievementSystem Instance;
-
-    public int totalKills;
-    public int headshots;
-    public int completedMissions;
+    public int totalKills, headshots, completedMissions;
 
     void Awake()
     {
@@ -18,44 +15,33 @@ public class AchievementSystem : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
-
-        LoadProgress();
+        totalKills = PlayerPrefs.GetInt("NS3D_KILLS", 0);
+        headshots = PlayerPrefs.GetInt("NS3D_HEADSHOTS", 0);
+        completedMissions = PlayerPrefs.GetInt("NS3D_MISSIONS", 0);
     }
 
     public void AddKill()
     {
         totalKills++;
-        SaveProgress();
-        CheckAchievements();
+        Save();
+        Check();
     }
 
     public void AddHeadshot()
     {
         headshots++;
-        SaveProgress();
-        CheckAchievements();
+        Save();
+        Check();
     }
 
     public void AddMissionComplete()
     {
         completedMissions++;
-        SaveProgress();
-        CheckAchievements();
+        Save();
+        Check();
     }
 
-    void CheckAchievements()
-    {
-        if (totalKills >= 100)
-            Debug.Log("ACHIEVEMENT: 100 KILLS!");
-
-        if (headshots >= 50)
-            Debug.Log("ACHIEVEMENT: HEADSHOT MASTER!");
-
-        if (completedMissions >= 10)
-            Debug.Log("ACHIEVEMENT: MISSION MASTER!");
-    }
-
-    void SaveProgress()
+    void Save()
     {
         PlayerPrefs.SetInt("NS3D_KILLS", totalKills);
         PlayerPrefs.SetInt("NS3D_HEADSHOTS", headshots);
@@ -63,10 +49,20 @@ public class AchievementSystem : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    void LoadProgress()
+    void Check()
     {
-        totalKills = PlayerPrefs.GetInt("NS3D_KILLS", 0);
-        headshots = PlayerPrefs.GetInt("NS3D_HEADSHOTS", 0);
-        completedMissions = PlayerPrefs.GetInt("NS3D_MISSIONS", 0);
+        if (totalKills == 100)
+            Debug.Log("ACHIEVEMENT UNLOCKED: 100 KILLS!");
+
+        if (headshots == 50)
+            Debug.Log("ACHIEVEMENT UNLOCKED: HEADSHOT MASTER!");
+
+        if (completedMissions == 10)
+            Debug.Log("ACHIEVEMENT UNLOCKED: MISSION MASTER!");
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 }
