@@ -6,11 +6,16 @@ public class CheckpointSystem : MonoBehaviour
 
     private Vector3 checkpointPosition;
     private Quaternion checkpointRotation;
-
-    private bool checkpointActivated = false;
+    private bool checkpointActivated;
 
     void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
     }
 
@@ -18,25 +23,25 @@ public class CheckpointSystem : MonoBehaviour
     {
         checkpointPosition = Vector3.zero;
         checkpointRotation = Quaternion.identity;
+        checkpointActivated = false;
     }
 
     public void SetCheckpoint(Transform checkpoint)
     {
-        if (checkpoint == null) return;
+        if (checkpoint == null)
+            return;
 
         checkpointPosition = checkpoint.position;
         checkpointRotation = checkpoint.rotation;
-
         checkpointActivated = true;
 
-        Debug.Log("Checkpoint Activated!");
+        Debug.Log("CHECKPOINT ACTIVATED!");
     }
 
     public void RespawnPlayer(GameObject player)
     {
-        if (player == null) return;
-
-        if (!checkpointActivated) return;
+        if (player == null || !checkpointActivated)
+            return;
 
         CharacterController controller =
             player.GetComponent<CharacterController>();
@@ -52,7 +57,12 @@ public class CheckpointSystem : MonoBehaviour
         if (controller != null)
             controller.enabled = true;
 
-        Debug.Log("Player Respawned!");
+        PlayerHealth health = player.GetComponent<PlayerHealth>();
+
+        if (health != null)
+            health.RestoreFullHealth();
+
+        Debug.Log("PLAYER RESPAWNED AT CHECKPOINT!");
     }
 
     public bool HasCheckpoint()
@@ -63,5 +73,11 @@ public class CheckpointSystem : MonoBehaviour
     public Vector3 GetCheckpointPosition()
     {
         return checkpointPosition;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }
