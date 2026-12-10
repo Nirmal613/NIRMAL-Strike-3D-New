@@ -7,20 +7,20 @@ public class EnemySpawner : MonoBehaviour
     public static EnemySpawner Instance;
 
     [Header("Enemy Settings")]
-    [Min(1)] public int enemyCount = 3;
-    [Min(5f)] public float spawnRadius = 35f;
-    [Min(0.1f)] public float respawnDelay = 2f;
+    [Min(1)] public int enemyCount = 5;
+    [Min(5f)] public float spawnRadius = 40f;
+    [Min(0.1f)] public float respawnDelay = 2.5f;
 
     [Header("Spawn Position")]
-    public float spawnHeight = 1f;
-    [Min(1f)] public float minimumSpawnDistance = 15f;
+    public float spawnHeight = 0f;
+    [Min(1f)] public float minimumSpawnDistance = 18f;
 
     [Header("Spawn Safety")]
-    public int maxSpawnAttempts = 30;
+    public int maxSpawnAttempts = 40;
     public Transform player;
 
     private int nextEnemyId = 1;
-    private bool isDuplicate = false;
+    private bool isDuplicate;
 
     void Awake()
     {
@@ -36,28 +36,25 @@ public class EnemySpawner : MonoBehaviour
 
     void Start()
     {
-        if (isDuplicate) return;
+        if (isDuplicate)
+            return;
 
         FindPlayer();
 
         for (int i = 0; i < enemyCount; i++)
-        {
             SpawnEnemy();
-        }
     }
 
     void FindPlayer()
     {
-        if (player != null) return;
+        if (player != null)
+            return;
 
         GameObject playerObject =
             GameObject.FindGameObjectWithTag("Player");
 
         if (playerObject != null)
             player = playerObject.transform;
-
-        if (player == null)
-            Debug.LogWarning("EnemySpawner: Player not found.");
     }
 
     bool TryGetSpawnPosition(out Vector3 position)
@@ -87,14 +84,13 @@ public class EnemySpawner : MonoBehaviour
             return true;
         }
 
-        Debug.LogWarning("Could not find safe spawn position.");
         return false;
     }
 
-    // No-argument method for EnemyWaveManager
     public void SpawnEnemy()
     {
-        if (isDuplicate) return;
+        if (isDuplicate)
+            return;
 
         if (GameManager.Instance != null &&
             GameManager.Instance.gameEnded)
@@ -108,42 +104,43 @@ public class EnemySpawner : MonoBehaviour
             SpawnEnemy(position);
     }
 
-    // Method that spawns enemy at a specific position
     public void SpawnEnemy(Vector3 position)
     {
-        if (isDuplicate) return;
+        if (isDuplicate)
+            return;
 
         if (GameManager.Instance != null &&
             GameManager.Instance.gameEnded)
             return;
 
-        GameObject enemy = GameObject.CreatePrimitive(
-            PrimitiveType.Capsule
+        GameObject enemy = new GameObject(
+            "Enemy Soldier " + nextEnemyId++
         );
 
-        enemy.name = "Enemy Soldier " + nextEnemyId++;
-
         enemy.transform.position = position;
-        enemy.transform.localScale = Vector3.one;
 
-        Renderer enemyRenderer =
-            enemy.GetComponent<Renderer>();
+        CapsuleCollider capsule =
+            enemy.AddComponent<CapsuleCollider>();
 
-        if (enemyRenderer != null)
-        {
-            enemyRenderer.material.color =
-                new Color(0.65f, 0.12f, 0.12f);
-        }
+        capsule.center = new Vector3(0, 1f, 0);
+        capsule.height = 2f;
+        capsule.radius = 0.38f;
 
+        enemy.AddComponent<EnemyVisualBuilder>();
         enemy.AddComponent<EnemyHealth>();
-        enemy.AddComponent<EnemyAI>();
 
-        Debug.Log("ENEMY SPAWNED: " + enemy.name);
+        EnemyAI ai = enemy.AddComponent<EnemyAI>();
+
+        if (player != null)
+            ai.SetTarget(player);
+
+        Debug.Log("SOLDIER SPAWNED: " + enemy.name);
     }
 
     public void RespawnEnemy()
     {
-        if (isDuplicate) return;
+        if (isDuplicate)
+            return;
 
         if (GameManager.Instance != null &&
             GameManager.Instance.gameEnded)
