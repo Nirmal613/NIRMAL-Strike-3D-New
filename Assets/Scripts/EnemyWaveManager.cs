@@ -5,15 +5,23 @@ public class EnemyWaveManager : MonoBehaviour
 {
     public static EnemyWaveManager Instance;
 
+    [Header("Wave Settings")]
     public int currentWave = 1;
     public int enemiesPerWave = 3;
     public int enemiesToDefeat;
     public float timeBetweenWaves = 5f;
 
-    private bool waveActive = false;
+    private bool waveActive;
+    private bool waitingForNextWave;
 
     void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
     }
 
@@ -24,7 +32,7 @@ public class EnemyWaveManager : MonoBehaviour
 
     public void StartNextWave()
     {
-        if (waveActive)
+        if (waveActive || waitingForNextWave)
             return;
 
         StartCoroutine(WaveRoutine());
@@ -32,11 +40,24 @@ public class EnemyWaveManager : MonoBehaviour
 
     IEnumerator WaveRoutine()
     {
-        waveActive = true;
+        waitingForNextWave = true;
 
         yield return new WaitForSeconds(timeBetweenWaves);
 
-        enemiesToDefeat = enemiesPerWave + (currentWave - 1) * 2;
+        if (GameManager.Instance != null &&
+            GameManager.Instance.gameEnded)
+        {
+            waitingForNextWave = false;
+            yield break;
+        }
+
+        enemiesToDefeat =
+            enemiesPerWave + (currentWave - 1) * 2;
+
+        waveActive = true;
+        waitingForNextWave = false;
+
+        Debug.Log("WAVE " + currentWave + " STARTED!");
 
         for (int i = 0; i < enemiesToDefeat; i++)
         {
@@ -44,18 +65,34 @@ public class EnemyWaveManager : MonoBehaviour
                 EnemySpawner.Instance.SpawnEnemy();
         }
 
-        waveActive = false;
+        if (EnemySpawner.Instance == null)
+        {
+            waveActive = false;
+            Debug.LogWarning("ENEMY SPAWNER NOT FOUND!");
+        }
     }
 
     public void EnemyDefeated()
     {
+        if (!waveActive)
+            return;
+
         enemiesToDefeat--;
 
         if (enemiesToDefeat <= 0)
         {
+            waveActive = false;
             currentWave++;
+
+            Debug.Log("WAVE COMPLETED!");
 
             StartNextWave();
         }
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }
