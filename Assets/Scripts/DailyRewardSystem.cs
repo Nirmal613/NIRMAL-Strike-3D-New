@@ -7,6 +7,8 @@ public class DailyRewardSystem : MonoBehaviour
 
     public int dailyCoins = 100;
 
+    const string REWARD_KEY = "NS3D_LAST_REWARD";
+
     void Awake()
     {
         if (Instance != null && Instance != this)
@@ -19,16 +21,19 @@ public class DailyRewardSystem : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    public bool ClaimReward()
+    public bool CanClaimReward()
     {
         string today = DateTime.UtcNow.ToString("yyyyMMdd");
+        string lastClaim = PlayerPrefs.GetString(REWARD_KEY, "");
 
-        string lastClaim =
-            PlayerPrefs.GetString("NS3D_LAST_REWARD", "");
+        return today != lastClaim;
+    }
 
-        if (lastClaim == today)
+    public bool ClaimReward()
+    {
+        if (!CanClaimReward())
         {
-            Debug.Log("Daily reward already claimed!");
+            Debug.Log("DAILY REWARD ALREADY CLAIMED!");
             return false;
         }
 
@@ -37,11 +42,19 @@ public class DailyRewardSystem : MonoBehaviour
 
         CurrencySystem.Instance.AddCoins(dailyCoins);
 
-        PlayerPrefs.SetString("NS3D_LAST_REWARD", today);
+        string today = DateTime.UtcNow.ToString("yyyyMMdd");
+
+        PlayerPrefs.SetString(REWARD_KEY, today);
         PlayerPrefs.Save();
 
-        Debug.Log("Daily reward claimed!");
+        Debug.Log("DAILY REWARD CLAIMED: " + dailyCoins);
 
         return true;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }
