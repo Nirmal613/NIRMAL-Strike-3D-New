@@ -231,10 +231,10 @@ public class MainMenu : MonoBehaviour
 
             bool unlocked = i < manager.unlockedMission;
 
-            bool selected = selectedMission == i;
+            bool isSelected = selectedMission == i;
 
             string status = unlocked
-                ? (selected ? "SELECTED" : "UNLOCKED")
+                ? (isSelected ? "SELECTED" : "UNLOCKED")
                 : "LOCKED";
 
             string text =
