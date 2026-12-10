@@ -13,6 +13,9 @@ public class WeaponManager : MonoBehaviour
 
         [HideInInspector]
         public int currentAmmo;
+
+        [HideInInspector]
+        public int reserveAmmo;
     }
 
     public Weapon[] weapons =
@@ -22,21 +25,27 @@ public class WeaponManager : MonoBehaviour
             weaponName = "ASSAULT RIFLE",
             damage = 25,
             fireRate = 0.12f,
-            magazineSize = 30
+            magazineSize = 30,
+            currentAmmo = 30,
+            reserveAmmo = 120
         },
         new Weapon
         {
             weaponName = "SNIPER RIFLE",
             damage = 100,
             fireRate = 1.5f,
-            magazineSize = 5
+            magazineSize = 5,
+            currentAmmo = 5,
+            reserveAmmo = 30
         },
         new Weapon
         {
             weaponName = "PISTOL",
             damage = 35,
             fireRate = 0.4f,
-            magazineSize = 12
+            magazineSize = 12,
+            currentAmmo = 12,
+            reserveAmmo = 60
         }
     };
 
@@ -63,7 +72,9 @@ public class WeaponManager : MonoBehaviour
     {
         if (weapons == null || weapons.Length == 0)
         {
-            Debug.LogError("WeaponManager: No weapons configured!");
+            Debug.LogError(
+                "WeaponManager: No weapons configured!"
+            );
             return false;
         }
 
@@ -78,24 +89,24 @@ public class WeaponManager : MonoBehaviour
             if (weapons[i] == null)
                 weapons[i] = new Weapon();
 
-            weapons[i].weaponName =
-                string.IsNullOrEmpty(weapons[i].weaponName)
-                ? "WEAPON " + (i + 1)
-                : weapons[i].weaponName;
+            Weapon weapon = weapons[i];
 
-            weapons[i].damage = Mathf.Max(
-                1,
-                weapons[i].damage
+            if (string.IsNullOrEmpty(weapon.weaponName))
+                weapon.weaponName = "WEAPON " + (i + 1);
+
+            weapon.damage = Mathf.Max(1, weapon.damage);
+            weapon.fireRate = Mathf.Max(0.01f, weapon.fireRate);
+            weapon.magazineSize = Mathf.Max(1, weapon.magazineSize);
+
+            weapon.currentAmmo = Mathf.Clamp(
+                weapon.currentAmmo,
+                0,
+                weapon.magazineSize
             );
 
-            weapons[i].fireRate = Mathf.Max(
-                0.01f,
-                weapons[i].fireRate
-            );
-
-            weapons[i].magazineSize = Mathf.Max(
-                1,
-                weapons[i].magazineSize
+            weapon.reserveAmmo = Mathf.Max(
+                0,
+                weapon.reserveAmmo
             );
         }
 
@@ -107,10 +118,20 @@ public class WeaponManager : MonoBehaviour
         if (weapons == null)
             return;
 
-        foreach (Weapon weapon in weapons)
+        for (int i = 0; i < weapons.Length; i++)
         {
-            if (weapon != null)
+            Weapon weapon = weapons[i];
+
+            if (weapon == null)
+                continue;
+
+            if (weapon.currentAmmo <= 0 &&
+                weapon.reserveAmmo <= 0)
+            {
                 weapon.currentAmmo = weapon.magazineSize;
+                weapon.reserveAmmo = i == 0 ? 120 :
+                    i == 1 ? 30 : 60;
+            }
         }
     }
 
@@ -124,7 +145,10 @@ public class WeaponManager : MonoBehaviour
 
         currentWeaponIndex = index;
 
-        Debug.Log("WEAPON SELECTED: " + CurrentWeapon.weaponName);
+        Debug.Log(
+            "WEAPON SELECTED: " +
+            CurrentWeapon.weaponName
+        );
     }
 
     public void NextWeapon()
@@ -135,7 +159,10 @@ public class WeaponManager : MonoBehaviour
         currentWeaponIndex =
             (currentWeaponIndex + 1) % weapons.Length;
 
-        Debug.Log("WEAPON SELECTED: " + CurrentWeapon.weaponName);
+        Debug.Log(
+            "WEAPON SELECTED: " +
+            CurrentWeapon.weaponName
+        );
     }
 
     public void PreviousWeapon()
@@ -148,14 +175,18 @@ public class WeaponManager : MonoBehaviour
         if (currentWeaponIndex < 0)
             currentWeaponIndex = weapons.Length - 1;
 
-        Debug.Log("WEAPON SELECTED: " + CurrentWeapon.weaponName);
+        Debug.Log(
+            "WEAPON SELECTED: " +
+            CurrentWeapon.weaponName
+        );
     }
 
     public bool HasAmmo()
     {
         Weapon weapon = CurrentWeapon;
 
-        return weapon != null && weapon.currentAmmo > 0;
+        return weapon != null &&
+               weapon.currentAmmo > 0;
     }
 
     public bool UseAmmo()
@@ -169,19 +200,41 @@ public class WeaponManager : MonoBehaviour
         return true;
     }
 
-    public void Reload()
+    public bool Reload()
     {
         Weapon weapon = CurrentWeapon;
 
-        if (weapon == null)
+        if (weapon == null ||
+            weapon.currentAmmo >= weapon.magazineSize ||
+            weapon.reserveAmmo <= 0)
+            return false;
+
+        int needed =
+            weapon.magazineSize - weapon.currentAmmo;
+
+        int amount = Mathf.Min(
+            needed,
+            weapon.reserveAmmo
+        );
+
+        weapon.currentAmmo += amount;
+        weapon.reserveAmmo -= amount;
+
+        Debug.Log(
+            "RELOADED: " + weapon.weaponName
+        );
+
+        return true;
+    }
+
+    public void AddReserveAmmo(int amount)
+    {
+        Weapon weapon = CurrentWeapon;
+
+        if (weapon == null || amount <= 0)
             return;
 
-        weapon.currentAmmo = weapon.magazineSize;
-
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayReload();
-
-        Debug.Log("RELOADED: " + weapon.weaponName);
+        weapon.reserveAmmo += amount;
     }
 
     public int GetCurrentAmmo()
@@ -189,5 +242,12 @@ public class WeaponManager : MonoBehaviour
         Weapon weapon = CurrentWeapon;
 
         return weapon != null ? weapon.currentAmmo : 0;
+    }
+
+    public int GetReserveAmmo()
+    {
+        Weapon weapon = CurrentWeapon;
+
+        return weapon != null ? weapon.reserveAmmo : 0;
     }
 }
