@@ -3,7 +3,6 @@ using UnityEngine;
 public class CurrencySystem : MonoBehaviour
 {
     public static CurrencySystem Instance;
-
     public int coins;
 
     const string COIN_KEY = "NS3D_COINS";
@@ -12,25 +11,20 @@ public class CurrencySystem : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);
             return;
         }
 
         Instance = this;
-        DontDestroyOnLoad(gameObject);
-
         LoadCoins();
     }
 
     public void AddCoins(int amount)
     {
-        if (amount <= 0)
-            return;
+        if (amount <= 0) return;
 
         coins += amount;
         SaveCoins();
-
-        Debug.Log("COINS ADDED: " + amount);
     }
 
     public bool SpendCoins(int amount)
@@ -40,7 +34,6 @@ public class CurrencySystem : MonoBehaviour
 
         coins -= amount;
         SaveCoins();
-
         return true;
     }
 
