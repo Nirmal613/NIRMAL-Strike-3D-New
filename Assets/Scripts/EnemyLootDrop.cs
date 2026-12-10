@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class EnemyLootDrop : MonoBehaviour
@@ -32,20 +33,14 @@ public class EnemyLootDrop : MonoBehaviour
         Vector3 spawnPosition =
             transform.position + Vector3.up * spawnHeight;
 
-        if (Random.value <= healthDropChance)
+        if (Random.value <= healthDropChance &&
+            healthPickupPrefab != null)
         {
-            if (healthPickupPrefab != null)
-            {
-                Instantiate(
-                    healthPickupPrefab,
-                    spawnPosition,
-                    Quaternion.identity
-                );
-            }
-            else
-            {
-                CreateCoinPickup(spawnPosition);
-            }
+            Instantiate(
+                healthPickupPrefab,
+                spawnPosition,
+                Quaternion.identity
+            );
         }
         else if (grenadePickupPrefab != null)
         {
@@ -69,17 +64,22 @@ public class EnemyLootDrop : MonoBehaviour
 
         coin.name = "Dropped Coin";
         coin.transform.position = position;
-        coin.transform.localScale = new Vector3(0.35f, 0.06f, 0.35f);
+        coin.transform.localScale =
+            new Vector3(0.35f, 0.06f, 0.35f);
 
         Renderer renderer = coin.GetComponent<Renderer>();
 
         if (renderer != null)
             renderer.material.color = Color.yellow;
 
-        Collider collider = coin.GetComponent<Collider>();
+        Collider coinCollider = coin.GetComponent<Collider>();
 
-        if (collider != null)
-            Destroy(collider);
+        if (coinCollider != null)
+            coinCollider.isTrigger = true;
+
+        Rigidbody body = coin.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
 
         CoinPickup pickup = coin.AddComponent<CoinPickup>();
 
@@ -95,6 +95,8 @@ public class CoinPickup : MonoBehaviour
     public int coinValue = 20;
     public float rotationSpeed = 100f;
 
+    private bool collected;
+
     void Update()
     {
         transform.Rotate(
@@ -105,11 +107,15 @@ public class CoinPickup : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Player"))
+        if (collected || !other.CompareTag("Player"))
             return;
 
-        if (CurrencySystem.Instance != null)
-            CurrencySystem.Instance.AddCoins(coinValue);
+        if (CurrencySystem.Instance == null)
+            return;
+
+        collected = true;
+
+        CurrencySystem.Instance.AddCoins(coinValue);
 
         Destroy(gameObject);
     }
