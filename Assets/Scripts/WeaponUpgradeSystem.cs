@@ -13,7 +13,7 @@ public class WeaponUpgradeSystem : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);
             return;
         }
 
@@ -39,6 +39,12 @@ public class WeaponUpgradeSystem : MonoBehaviour
         return true;
     }
 
+    public int GetUpgradedDamage(int baseDamage)
+    {
+        int bonus = Mathf.Max(0, Mathf.RoundToInt(damage - 25f));
+        return Mathf.Max(1, baseDamage + bonus);
+    }
+
     void Save()
     {
         PlayerPrefs.SetInt("NS3D_WEAPON_LEVEL", weaponLevel);
@@ -49,6 +55,7 @@ public class WeaponUpgradeSystem : MonoBehaviour
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this)
+            Instance = null;
     }
 }
