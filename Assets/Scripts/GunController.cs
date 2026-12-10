@@ -6,6 +6,7 @@ public class GunController : MonoBehaviour
 {
     [Header("References")]
     public WeaponManager weaponManager;
+
     private Camera fpsCamera;
 
     [Header("Ammo")]
@@ -18,8 +19,8 @@ public class GunController : MonoBehaviour
     public LayerMask hitMask = ~0;
 
     [Header("Aim")]
-    public float normalFOV = 60f;
-    public float aimFOV = 42f;
+    public float normalFOV = 75f;
+    public float aimFOV = 45f;
     public float aimSpeed = 12f;
 
     private int lastWeaponIndex = -1;
@@ -30,7 +31,13 @@ public class GunController : MonoBehaviour
     private bool mobileFireHeld;
 
     private GameObject gunModel;
+    private Light muzzleLight;
     private Coroutine reloadRoutine;
+    private Coroutine muzzleRoutine;
+
+    private Material gunMaterial;
+    private Material metalMaterial;
+    private Material gripMaterial;
 
     void Start()
     {
@@ -65,9 +72,7 @@ public class GunController : MonoBehaviour
 #if UNITY_EDITOR || UNITY_STANDALONE
         if (Input.GetMouseButton(0))
         {
-            if (automaticFire)
-                Shoot();
-            else if (Input.GetMouseButtonDown(0))
+            if (automaticFire || Input.GetMouseButtonDown(0))
                 Shoot();
         }
 
@@ -79,6 +84,15 @@ public class GunController : MonoBehaviour
 
         if (Input.GetMouseButtonUp(1))
             StopAiming();
+
+        if (Input.GetKeyDown(KeyCode.Alpha1))
+            SelectWeapon(0);
+
+        if (Input.GetKeyDown(KeyCode.Alpha2))
+            SelectWeapon(1);
+
+        if (Input.GetKeyDown(KeyCode.Alpha3))
+            SelectWeapon(2);
 #endif
 
         if (mobileFireHeld && automaticFire)
@@ -90,10 +104,14 @@ public class GunController : MonoBehaviour
         if (weaponManager == null)
             return;
 
+        WeaponManager.Weapon weapon =
+            weaponManager.CurrentWeapon;
+
+        if (weapon == null)
+            return;
+
         lastWeaponIndex = weaponManager.currentWeaponIndex;
-
-        currentAmmo = weaponManager.CurrentWeapon.magazineSize;
-
+        currentAmmo = weapon.magazineSize;
         isReloading = false;
 
         if (reloadRoutine != null)
@@ -110,6 +128,15 @@ public class GunController : MonoBehaviour
 
         if (weaponManager.currentWeaponIndex != lastWeaponIndex)
             UpdateWeapon();
+    }
+
+    public void SelectWeapon(int index)
+    {
+        if (weaponManager == null)
+            return;
+
+        weaponManager.SwitchWeapon(index);
+        CheckWeaponChange();
     }
 
     public void FireFromButton()
@@ -143,11 +170,11 @@ public class GunController : MonoBehaviour
         WeaponManager.Weapon weapon =
             weaponManager.CurrentWeapon;
 
-        if (currentAmmo <= 0)
-        {
-            Debug.Log("AMMO EMPTY - RELOAD!");
+        if (weapon == null)
             return;
-        }
+
+        if (currentAmmo <= 0)
+            return;
 
         if (Time.time < nextFireTime)
             return;
@@ -160,6 +187,8 @@ public class GunController : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayGun();
 
+        ShowMuzzleFlash();
+
         Ray ray = fpsCamera.ViewportPointToRay(
             new Vector3(0.5f, 0.5f, 0f)
         );
@@ -170,24 +199,12 @@ public class GunController : MonoBehaviour
             maxShootDistance,
             hitMask))
         {
-            Debug.Log("TARGET HIT: " + hit.collider.name);
-
             EnemyHealth enemy =
                 hit.collider.GetComponentInParent<EnemyHealth>();
 
             if (enemy != null)
-            {
                 enemy.TakeDamage(weapon.damage);
-
-                Debug.Log("ENEMY DAMAGE: " + weapon.damage);
-            }
         }
-
-        Debug.Log(
-            weapon.weaponName +
-            " | DAMAGE: " + weapon.damage +
-            " | AMMO: " + currentAmmo
-        );
     }
 
     public void Reload()
@@ -200,7 +217,7 @@ public class GunController : MonoBehaviour
         WeaponManager.Weapon weapon =
             weaponManager.CurrentWeapon;
 
-        if (currentAmmo >= weapon.magazineSize)
+        if (weapon == null || currentAmmo >= weapon.magazineSize)
             return;
 
         reloadRoutine = StartCoroutine(ReloadProcess());
@@ -209,8 +226,6 @@ public class GunController : MonoBehaviour
     IEnumerator ReloadProcess()
     {
         isReloading = true;
-
-        Debug.Log("RELOADING...");
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayReload();
@@ -222,12 +237,8 @@ public class GunController : MonoBehaviour
             WeaponManager.Weapon weapon =
                 weaponManager.CurrentWeapon;
 
-            currentAmmo = weapon.magazineSize;
-
-            Debug.Log(
-                "RELOADED: " + weapon.weaponName +
-                " | AMMO: " + currentAmmo
-            );
+            if (weapon != null)
+                currentAmmo = weapon.magazineSize;
         }
 
         isReloading = false;
@@ -249,44 +260,6 @@ public class GunController : MonoBehaviour
         isAiming = !isAiming;
     }
 
-    public void CreateGunModel()
-    {
-        if (fpsCamera == null || gunModel != null)
-            return;
-
-        gunModel = GameObject.CreatePrimitive(
-            PrimitiveType.Cube
-        );
-
-        gunModel.name = "Player Gun";
-
-        gunModel.transform.SetParent(fpsCamera.transform);
-
-        gunModel.transform.localPosition =
-            new Vector3(0.28f, -0.23f, 0.55f);
-
-        gunModel.transform.localRotation =
-            Quaternion.identity;
-
-        gunModel.transform.localScale =
-            new Vector3(0.16f, 0.17f, 0.65f);
-
-        Collider gunCollider =
-            gunModel.GetComponent<Collider>();
-
-        if (gunCollider != null)
-            Destroy(gunCollider);
-
-        Renderer gunRenderer =
-            gunModel.GetComponent<Renderer>();
-
-        if (gunRenderer != null)
-        {
-            gunRenderer.material.color =
-                new Color(0.12f, 0.12f, 0.13f);
-        }
-    }
-
     public bool IsReloading()
     {
         return isReloading;
@@ -295,5 +268,207 @@ public class GunController : MonoBehaviour
     public bool IsAiming()
     {
         return isAiming;
+    }
+
+    Material MakeGunMaterial(Color color, float metallic, float smoothness)
+    {
+        Shader shader = Shader.Find("Standard");
+
+        if (shader == null)
+            shader = Shader.Find("Universal Render Pipeline/Lit");
+
+        if (shader == null)
+            return null;
+
+        Material material = new Material(shader);
+        material.color = color;
+
+        if (material.HasProperty("_Metallic"))
+            material.SetFloat("_Metallic", metallic);
+
+        if (material.HasProperty("_Glossiness"))
+            material.SetFloat("_Glossiness", smoothness);
+
+        return material;
+    }
+
+    GameObject CreateGunPart(
+        PrimitiveType type,
+        string partName,
+        Transform parent,
+        Vector3 position,
+        Vector3 scale,
+        Material material,
+        Vector3 rotation)
+    {
+        GameObject part = GameObject.CreatePrimitive(type);
+
+        part.name = partName;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = position;
+        part.transform.localScale = scale;
+        part.transform.localRotation = Quaternion.Euler(rotation);
+
+        Collider collider = part.GetComponent<Collider>();
+
+        if (collider != null)
+            Destroy(collider);
+
+        Renderer renderer = part.GetComponent<Renderer>();
+
+        if (renderer != null && material != null)
+            renderer.material = material;
+
+        return part;
+    }
+
+    public void CreateGunModel()
+    {
+        if (fpsCamera == null || gunModel != null)
+            return;
+
+        gunMaterial = MakeGunMaterial(
+            new Color(0.10f, 0.11f, 0.12f), 0.65f, 0.65f
+        );
+
+        metalMaterial = MakeGunMaterial(
+            new Color(0.28f, 0.30f, 0.31f), 0.85f, 0.8f
+        );
+
+        gripMaterial = MakeGunMaterial(
+            new Color(0.055f, 0.06f, 0.055f), 0.1f, 0.25f
+        );
+
+        gunModel = new GameObject("Assault Rifle Model");
+        gunModel.transform.SetParent(fpsCamera.transform, false);
+
+        gunModel.transform.localPosition =
+            new Vector3(0.30f, -0.27f, 0.55f);
+
+        gunModel.transform.localRotation =
+            Quaternion.identity;
+
+        // Main receiver
+        CreateGunPart(
+            PrimitiveType.Cube, "Rifle Receiver",
+            gunModel.transform,
+            new Vector3(0, 0, 0),
+            new Vector3(0.17f, 0.19f, 0.48f),
+            gunMaterial, Vector3.zero
+        );
+
+        // Barrel
+        CreateGunPart(
+            PrimitiveType.Cylinder, "Rifle Barrel",
+            gunModel.transform,
+            new Vector3(0, 0.015f, 0.42f),
+            new Vector3(0.035f, 0.38f, 0.035f),
+            metalMaterial, new Vector3(90, 0, 0)
+        );
+
+        // Handguard
+        CreateGunPart(
+            PrimitiveType.Cube, "Rifle Handguard",
+            gunModel.transform,
+            new Vector3(0, 0.015f, 0.30f),
+            new Vector3(0.14f, 0.14f, 0.35f),
+            gripMaterial, Vector3.zero
+        );
+
+        // Muzzle
+        CreateGunPart(
+            PrimitiveType.Cylinder, "Rifle Muzzle",
+            gunModel.transform,
+            new Vector3(0, 0.015f, 0.77f),
+            new Vector3(0.065f, 0.055f, 0.065f),
+            metalMaterial, new Vector3(90, 0, 0)
+        );
+
+        // Stock
+        CreateGunPart(
+            PrimitiveType.Cube, "Rifle Stock",
+            gunModel.transform,
+            new Vector3(0, -0.02f, -0.34f),
+            new Vector3(0.13f, 0.16f, 0.32f),
+            gripMaterial, Vector3.zero
+        );
+
+        // Grip
+        CreateGunPart(
+            PrimitiveType.Cube, "Rifle Grip",
+            gunModel.transform,
+            new Vector3(0, -0.20f, -0.04f),
+            new Vector3(0.12f, 0.25f, 0.14f),
+            gripMaterial, new Vector3(-12, 0, 0)
+        );
+
+        // Magazine
+        CreateGunPart(
+            PrimitiveType.Cube, "Rifle Magazine",
+            gunModel.transform,
+            new Vector3(0, -0.22f, 0.12f),
+            new Vector3(0.12f, 0.29f, 0.18f),
+            metalMaterial, new Vector3(-8, 0, 0)
+        );
+
+        // Top rail
+        CreateGunPart(
+            PrimitiveType.Cube, "Rifle Top Rail",
+            gunModel.transform,
+            new Vector3(0, 0.12f, 0.12f),
+            new Vector3(0.08f, 0.045f, 0.45f),
+            metalMaterial, Vector3.zero
+        );
+
+        // Scope body
+        CreateGunPart(
+            PrimitiveType.Cylinder, "Rifle Scope",
+            gunModel.transform,
+            new Vector3(0, 0.22f, 0.08f),
+            new Vector3(0.075f, 0.15f, 0.075f),
+            gripMaterial, new Vector3(90, 0, 0)
+        );
+
+        // Scope front lens
+        CreateGunPart(
+            PrimitiveType.Cylinder, "Scope Lens",
+            gunModel.transform,
+            new Vector3(0, 0.22f, 0.23f),
+            new Vector3(0.09f, 0.025f, 0.09f),
+            metalMaterial, new Vector3(90, 0, 0)
+        );
+
+        // Muzzle flash light
+        GameObject flash = new GameObject("Muzzle Flash Light");
+        flash.transform.SetParent(gunModel.transform, false);
+        flash.transform.localPosition = new Vector3(0, 0.02f, 0.82f);
+
+        muzzleLight = flash.AddComponent<Light>();
+        muzzleLight.type = LightType.Point;
+        muzzleLight.color = new Color(1f, 0.65f, 0.2f);
+        muzzleLight.range = 4f;
+        muzzleLight.intensity = 3f;
+        muzzleLight.enabled = false;
+    }
+
+    void ShowMuzzleFlash()
+    {
+        if (muzzleLight == null)
+            return;
+
+        if (muzzleRoutine != null)
+            StopCoroutine(muzzleRoutine);
+
+        muzzleRoutine = StartCoroutine(MuzzleFlashRoutine());
+    }
+
+    IEnumerator MuzzleFlashRoutine()
+    {
+        muzzleLight.enabled = true;
+
+        yield return new WaitForSeconds(0.045f);
+
+        muzzleLight.enabled = false;
+        muzzleRoutine = null;
     }
 }
