@@ -3,17 +3,14 @@ using UnityEngine;
 public class SafeZoneSystem : MonoBehaviour
 {
     public static SafeZoneSystem Instance;
-
     public Transform player;
-
     public float zoneRadius = 100f;
-    public float shrinkSpeed = 1f;
-    public float minimumRadius = 10f;
-
-    public float damageOutsideZone = 5f;
+    public float shrinkSpeed = 0.5f;
+    public float minimumRadius = 15f;
+    public float outsideDamage = 5f;
     public float damageInterval = 1f;
 
-    private float nextDamageTime;
+    float nextDamage;
 
     void Awake()
     {
@@ -22,41 +19,28 @@ public class SafeZoneSystem : MonoBehaviour
 
     void Start()
     {
-        if (player == null)
-        {
-            GameObject target =
-                GameObject.FindGameObjectWithTag("Player");
-
-            if (target != null)
-                player = target.transform;
-        }
+        if (player == null && PlayerHealth.Instance != null)
+            player = PlayerHealth.Instance.transform;
     }
 
     void Update()
     {
-        zoneRadius = Mathf.Max(
-            minimumRadius,
-            zoneRadius - shrinkSpeed * Time.deltaTime
-        );
+        if (Time.timeScale <= 0f) return;
 
-        if (player == null)
-            return;
+        zoneRadius = Mathf.Max(minimumRadius,
+            zoneRadius - shrinkSpeed * Time.deltaTime);
 
-        float distance = Vector3.Distance(
-            transform.position,
-            player.position
-        );
+        if (player == null) return;
 
-        if (distance > zoneRadius &&
-            Time.time >= nextDamageTime)
+        if (Vector3.Distance(transform.position, player.position) > zoneRadius &&
+            Time.time >= nextDamage)
         {
-            player.gameObject.SendMessage(
-                "TakeDamage",
-                damageOutsideZone,
-                SendMessageOptions.DontRequireReceiver
-            );
+            if (ArmorSystem.Instance != null)
+                ArmorSystem.Instance.TakeDamage(outsideDamage);
+            else if (PlayerHealth.Instance != null)
+                PlayerHealth.Instance.TakeDamage(outsideDamage);
 
-            nextDamageTime = Time.time + damageInterval;
+            nextDamage = Time.time + damageInterval;
         }
     }
 
@@ -64,5 +48,10 @@ public class SafeZoneSystem : MonoBehaviour
     {
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(transform.position, zoneRadius);
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 }
