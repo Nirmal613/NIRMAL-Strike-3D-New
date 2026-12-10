@@ -1,20 +1,16 @@
-
 using UnityEngine;
 
 public class WeaponRecoil : MonoBehaviour
 {
-    [Header("Recoil Settings")]
     public float recoilX = 2f;
     public float recoilY = 1f;
     public float recoilZ = 0.3f;
-
     public float returnSpeed = 8f;
     public float snappiness = 12f;
 
-    private Vector3 currentRotation;
-    private Vector3 targetRotation;
-
-    private Vector3 originalPosition;
+    Vector3 currentRotation;
+    Vector3 targetRotation;
+    Vector3 originalPosition;
 
     void Start()
     {
@@ -24,25 +20,16 @@ public class WeaponRecoil : MonoBehaviour
     void Update()
     {
         targetRotation = Vector3.Lerp(
-            targetRotation,
-            Vector3.zero,
-            returnSpeed * Time.deltaTime
-        );
+            targetRotation, Vector3.zero, returnSpeed * Time.deltaTime);
 
         currentRotation = Vector3.Slerp(
-            currentRotation,
-            targetRotation,
-            snappiness * Time.deltaTime
-        );
+            currentRotation, targetRotation, snappiness * Time.deltaTime);
 
-        transform.localRotation =
-            Quaternion.Euler(currentRotation);
+        transform.localRotation = Quaternion.Euler(currentRotation);
 
         transform.localPosition = Vector3.Lerp(
-            transform.localPosition,
-            originalPosition,
-            returnSpeed * Time.deltaTime
-        );
+            transform.localPosition, originalPosition,
+            returnSpeed * Time.deltaTime);
     }
 
     public void FireRecoil()
@@ -50,8 +37,7 @@ public class WeaponRecoil : MonoBehaviour
         targetRotation += new Vector3(
             recoilX,
             Random.Range(-recoilY, recoilY),
-            recoilZ
-        );
+            recoilZ);
     }
 
     public void SetRecoil(float x, float y, float z)
