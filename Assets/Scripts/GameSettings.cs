@@ -38,24 +38,24 @@ public class GameSettings : MonoBehaviour
         {
             AudioManager.Instance.SetVolume(soundVolume);
             AudioManager.Instance.SetSoundEnabled(soundEnabled);
+            AudioManager.Instance.SetMusicVolume(musicVolume);
+            AudioManager.Instance.SetMusicEnabled(musicEnabled);
         }
 
-        int maxQuality = Mathf.Max(0, QualitySettings.names.Length - 1);
-        graphicsQuality = Mathf.Clamp(graphicsQuality, 0, maxQuality);
+        int maxQuality = Mathf.Max(
+            0, QualitySettings.names.Length - 1);
+
+        graphicsQuality = Mathf.Clamp(
+            graphicsQuality, 0, maxQuality);
 
         if (QualitySettings.names.Length > 0)
             QualitySettings.SetQualityLevel(graphicsQuality, true);
 
-        PlayerMovement[] players = FindObjectsOfType<PlayerMovement>();
+        PlayerMovement[] players =
+            FindObjectsOfType<PlayerMovement>();
 
         foreach (PlayerMovement player in players)
             player.lookSensitivity = aimSensitivity;
-
-        MobileCameraController[] cameras =
-            FindObjectsOfType<MobileCameraController>();
-
-        foreach (MobileCameraController camera in cameras)
-            camera.sensitivity = aimSensitivity;
     }
 
     public void SaveSettings()
@@ -116,6 +116,7 @@ public class GameSettings : MonoBehaviour
     public void SetMusicEnabled(bool value)
     {
         musicEnabled = value;
+        ApplySettings();
         SaveSettings();
     }
 
@@ -148,7 +149,8 @@ public class GameSettings : MonoBehaviour
         soundEnabled = true;
         vibrationEnabled = true;
 
-        graphicsQuality = Mathf.Min(2, Mathf.Max(0, QualitySettings.names.Length - 1));
+        graphicsQuality = Mathf.Min(
+            2, Mathf.Max(0, QualitySettings.names.Length - 1));
 
         ApplySettings();
         SaveSettings();
