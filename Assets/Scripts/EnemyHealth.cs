@@ -1,17 +1,11 @@
-
 using UnityEngine;
-using UnityEngine.UI;
 
 public class EnemyHealth : MonoBehaviour
 {
-    [Header("Health")]
     public float maxHealth = 100f;
 
-    [Header("Optional Health Bar")]
-    public Slider healthBar;
-
-    private float currentHealth;
-    private bool isDead;
+    float currentHealth;
+    bool isDead;
 
     public float CurrentHealth => currentHealth;
     public bool IsDead => isDead;
@@ -20,49 +14,34 @@ public class EnemyHealth : MonoBehaviour
     {
         maxHealth = Mathf.Max(1f, maxHealth);
         currentHealth = maxHealth;
-        isDead = false;
-
-        UpdateHealthBar();
     }
 
     public void TakeDamage(float damage)
     {
-        if (isDead || damage <= 0f)
-            return;
-
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayHit();
+        if (isDead || damage <= 0f) return;
 
         currentHealth = Mathf.Max(0f, currentHealth - damage);
 
-        UpdateHealthBar();
+        DamagePopup.Show(transform.position + Vector3.up * 2f, damage);
 
-        Debug.Log(
-            gameObject.name + " HEALTH: " +
-            currentHealth + "/" + maxHealth
-        );
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayHit();
 
         if (currentHealth <= 0f)
             Die();
     }
 
-    void UpdateHealthBar()
-    {
-        if (healthBar == null)
-            return;
-
-        healthBar.maxValue = maxHealth;
-        healthBar.value = currentHealth;
-    }
-
     void Die()
     {
-        if (isDead)
-            return;
-
+        if (isDead) return;
         isDead = true;
 
-        Debug.Log("ENEMY ELIMINATED: " + gameObject.name);
+        EnemyLootDrop loot = GetComponent<EnemyLootDrop>();
+        if (loot != null)
+            loot.DropLoot();
+
+        if (AchievementSystem.Instance != null)
+            AchievementSystem.Instance.AddKill();
 
         if (GameManager.Instance != null)
             GameManager.Instance.RegisterKill();
@@ -70,10 +49,14 @@ public class EnemyHealth : MonoBehaviour
         if (MissionManager.Instance != null)
             MissionManager.Instance.RegisterKill();
 
+        if (EnemyWaveManager.Instance != null)
+            EnemyWaveManager.Instance.EnemyDefeated();
+
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayKill();
 
-        if (EnemySpawner.Instance != null)
+        if (EnemyWaveManager.Instance == null &&
+            EnemySpawner.Instance != null)
             EnemySpawner.Instance.RespawnEnemy();
 
         Destroy(gameObject);
@@ -81,10 +64,7 @@ public class EnemyHealth : MonoBehaviour
 
     public void RestoreHealth()
     {
-        if (isDead)
-            return;
-
+        if (isDead) return;
         currentHealth = maxHealth;
-        UpdateHealthBar();
     }
 }
