@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -14,7 +15,7 @@ public class MobileCameraController : MonoBehaviour,
 
     public void OnDrag(PointerEventData eventData)
     {
-        lookInput = eventData.delta * sensitivity;
+        lookInput += eventData.delta * sensitivity;
     }
 
     void LateUpdate()
@@ -22,7 +23,7 @@ public class MobileCameraController : MonoBehaviour,
         currentLook = Vector2.Lerp(
             currentLook,
             lookInput,
-            Time.deltaTime * smoothSpeed
+            Time.unscaledDeltaTime * smoothSpeed
         );
 
         xRotation -= currentLook.y;
@@ -32,11 +33,7 @@ public class MobileCameraController : MonoBehaviour,
             Quaternion.Euler(xRotation, 0f, 0f);
 
         if (playerBody != null)
-        {
-            playerBody.Rotate(
-                Vector3.up * currentLook.x
-            );
-        }
+            playerBody.Rotate(Vector3.up * currentLook.x);
 
         lookInput = Vector2.zero;
     }
