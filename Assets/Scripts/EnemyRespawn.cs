@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using System.Collections;
 
@@ -8,12 +7,18 @@ public class EnemyRespawn : MonoBehaviour
     public float spawnRadius = 35f;
     public float minSpawnDistance = 15f;
 
-    private bool isRespawning = false;
+    private bool isRespawning;
     private Vector3 originalPosition;
+
+    private Renderer[] enemyRenderers;
+    private Collider[] enemyColliders;
 
     void Start()
     {
         originalPosition = transform.position;
+
+        enemyRenderers = GetComponentsInChildren<Renderer>();
+        enemyColliders = GetComponentsInChildren<Collider>();
     }
 
     public void Respawn()
@@ -28,23 +33,39 @@ public class EnemyRespawn : MonoBehaviour
     {
         isRespawning = true;
 
-        gameObject.SetActive(false);
+        SetEnemyVisible(false);
 
         yield return new WaitForSeconds(respawnDelay);
 
         transform.position = GetSpawnPosition();
-
-        gameObject.SetActive(true);
+        SetEnemyVisible(true);
 
         isRespawning = false;
     }
 
+    void SetEnemyVisible(bool visible)
+    {
+        foreach (Renderer item in enemyRenderers)
+        {
+            if (item != null)
+                item.enabled = visible;
+        }
+
+        foreach (Collider item in enemyColliders)
+        {
+            if (item != null)
+                item.enabled = visible;
+        }
+    }
+
     Vector3 GetSpawnPosition()
     {
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        Transform player = PlayerHealth.Instance != null
+            ? PlayerHealth.Instance.transform
+            : null;
 
         Vector3 playerPosition = player != null
-            ? player.transform.position
+            ? player.position
             : originalPosition;
 
         for (int i = 0; i < 20; i++)
