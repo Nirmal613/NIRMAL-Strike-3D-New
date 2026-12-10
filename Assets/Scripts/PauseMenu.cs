@@ -44,8 +44,7 @@ public class PauseMenu : MonoBehaviour
         if (!isPaused)
         {
             if (GUI.Button(
-                new Rect(w - 125, 15, 110, 48),
-                "PAUSE"))
+                new Rect(w - 125, 15, 110, 48), "PAUSE"))
             {
                 PauseGame();
             }
@@ -55,12 +54,12 @@ public class PauseMenu : MonoBehaviour
 
         GUI.Box(
             new Rect(w / 2 - 165, h / 2 - 210, 330, 420),
-            "GAME PAUSED"
+            "NIRMAL STRIKE 3D"
         );
 
         if (settingsOpen)
         {
-            DrawPauseSettings(w, h);
+            DrawSettings(w, h);
             return;
         }
 
@@ -88,7 +87,7 @@ public class PauseMenu : MonoBehaviour
         }
     }
 
-    void DrawPauseSettings(float w, float h)
+    void DrawSettings(float w, float h)
     {
         GameSettings s = GameSettings.Instance;
 
@@ -104,8 +103,7 @@ public class PauseMenu : MonoBehaviour
 
         s.musicVolume = GUI.HorizontalSlider(
             new Rect(x, y, width, 25),
-            s.musicVolume, 0f, 1f
-        );
+            s.musicVolume, 0f, 1f);
 
         y += 40;
 
@@ -114,8 +112,7 @@ public class PauseMenu : MonoBehaviour
 
         s.soundVolume = GUI.HorizontalSlider(
             new Rect(x, y, width, 25),
-            s.soundVolume, 0f, 1f
-        );
+            s.soundVolume, 0f, 1f);
 
         y += 40;
 
@@ -124,33 +121,28 @@ public class PauseMenu : MonoBehaviour
 
         s.aimSensitivity = GUI.HorizontalSlider(
             new Rect(x, y, width, 25),
-            s.aimSensitivity, 0.01f, 1f
-        );
+            s.aimSensitivity, 0.01f, 1f);
 
         y += 35;
 
         s.musicEnabled = GUI.Toggle(
             new Rect(x, y, width, 30),
-            s.musicEnabled, "Music Enabled"
-        );
+            s.musicEnabled, "Music Enabled");
 
         y += 30;
 
         s.soundEnabled = GUI.Toggle(
             new Rect(x, y, width, 30),
-            s.soundEnabled, "Sound Enabled"
-        );
+            s.soundEnabled, "Sound Enabled");
 
         y += 30;
 
         s.vibrationEnabled = GUI.Toggle(
             new Rect(x, y, width, 30),
-            s.vibrationEnabled, "Vibration Enabled"
-        );
+            s.vibrationEnabled, "Vibration Enabled");
 
         if (GUI.Button(
-            new Rect(x, h / 2 + 145, width, 45),
-            "BACK"))
+            new Rect(x, h / 2 + 145, width, 45), "SAVE & BACK"))
         {
             s.ApplySettings();
             s.SaveSettings();
