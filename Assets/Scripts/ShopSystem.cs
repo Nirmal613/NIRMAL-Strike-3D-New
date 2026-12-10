@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class ShopSystem : MonoBehaviour
@@ -8,8 +9,16 @@ public class ShopSystem : MonoBehaviour
     public int ammoPackCost = 150;
     public int armorPackCost = 200;
 
+    public int ammoPackAmount = 60;
+
     void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(this);
+            return;
+        }
+
         Instance = this;
     }
 
@@ -21,37 +30,46 @@ public class ShopSystem : MonoBehaviour
 
     public bool BuyHealthPack()
     {
-        if (!Purchase(healthPackCost)) return false;
+        if (PlayerHealth.Instance == null)
+            return false;
 
-        if (PlayerHealth.Instance != null)
-            PlayerHealth.Instance.Heal(50f);
+        if (!Purchase(healthPackCost))
+            return false;
+
+        PlayerHealth.Instance.Heal(50f);
 
         return true;
     }
 
     public bool BuyAmmoPack()
     {
-        if (!Purchase(ammoPackCost)) return false;
+        if (GunController.Instance == null)
+            return false;
 
-        WeaponReloadSystem reload = WeaponReloadSystem.Instance;
-        if (reload != null)
-            reload.AddAmmo(60);
+        if (!Purchase(ammoPackCost))
+            return false;
+
+        GunController.Instance.AddReserveAmmo(ammoPackAmount);
 
         return true;
     }
 
     public bool BuyArmorPack()
     {
-        if (!Purchase(armorPackCost)) return false;
+        if (ArmorSystem.Instance == null)
+            return false;
 
-        if (ArmorSystem.Instance != null)
-            ArmorSystem.Instance.RestoreArmor(50f);
+        if (!Purchase(armorPackCost))
+            return false;
+
+        ArmorSystem.Instance.RestoreArmor(50f);
 
         return true;
     }
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this)
+            Instance = null;
     }
 }
