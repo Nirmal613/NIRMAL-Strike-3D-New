@@ -2,9 +2,12 @@ using UnityEngine;
 
 public class EnemyLootDrop : MonoBehaviour
 {
-    [Header("Loot Settings")]
+    [Header("Drop Settings")]
     [Range(0f, 1f)]
     public float dropChance = 0.35f;
+
+    public int minimumCoins = 10;
+    public int maximumCoins = 50;
 
     public GameObject healthPickupPrefab;
     public GameObject grenadePickupPrefab;
@@ -14,26 +17,100 @@ public class EnemyLootDrop : MonoBehaviour
 
     public float spawnHeight = 0.5f;
 
+    private bool alreadyDropped;
+
     public void DropLoot()
     {
-        if (Random.value > dropChance)
+        if (alreadyDropped)
             return;
 
-        GameObject selectedPrefab =
-            Random.value <= healthDropChance
-            ? healthPickupPrefab
-            : grenadePickupPrefab;
+        alreadyDropped = true;
 
-        if (selectedPrefab == null)
+        if (Random.value > dropChance)
             return;
 
         Vector3 spawnPosition =
             transform.position + Vector3.up * spawnHeight;
 
-        Instantiate(
-            selectedPrefab,
-            spawnPosition,
-            Quaternion.identity
+        if (Random.value <= healthDropChance)
+        {
+            if (healthPickupPrefab != null)
+            {
+                Instantiate(
+                    healthPickupPrefab,
+                    spawnPosition,
+                    Quaternion.identity
+                );
+            }
+            else
+            {
+                CreateCoinPickup(spawnPosition);
+            }
+        }
+        else if (grenadePickupPrefab != null)
+        {
+            Instantiate(
+                grenadePickupPrefab,
+                spawnPosition,
+                Quaternion.identity
+            );
+        }
+        else
+        {
+            CreateCoinPickup(spawnPosition);
+        }
+    }
+
+    void CreateCoinPickup(Vector3 position)
+    {
+        GameObject coin = GameObject.CreatePrimitive(
+            PrimitiveType.Cylinder
         );
+
+        coin.name = "Dropped Coin";
+        coin.transform.position = position;
+        coin.transform.localScale = new Vector3(0.35f, 0.06f, 0.35f);
+
+        Renderer renderer = coin.GetComponent<Renderer>();
+
+        if (renderer != null)
+            renderer.material.color = Color.yellow;
+
+        Collider collider = coin.GetComponent<Collider>();
+
+        if (collider != null)
+            Destroy(collider);
+
+        CoinPickup pickup = coin.AddComponent<CoinPickup>();
+
+        pickup.coinValue = Random.Range(
+            minimumCoins,
+            maximumCoins + 1
+        );
+    }
+}
+
+public class CoinPickup : MonoBehaviour
+{
+    public int coinValue = 20;
+    public float rotationSpeed = 100f;
+
+    void Update()
+    {
+        transform.Rotate(
+            Vector3.up,
+            rotationSpeed * Time.deltaTime
+        );
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player"))
+            return;
+
+        if (CurrencySystem.Instance != null)
+            CurrencySystem.Instance.AddCoins(coinValue);
+
+        Destroy(gameObject);
     }
 }
