@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class GunController : MonoBehaviour
 {
+    public static GunController Instance;
+
     [Header("References")]
     public WeaponManager weaponManager;
 
@@ -11,6 +13,7 @@ public class GunController : MonoBehaviour
 
     [Header("Ammo")]
     public int currentAmmo = 30;
+    public int reserveAmmo = 120;
     public float reloadDuration = 1.5f;
 
     [Header("Shooting")]
@@ -38,6 +41,17 @@ public class GunController : MonoBehaviour
     private Material gunMaterial;
     private Material metalMaterial;
     private Material gripMaterial;
+
+    void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(this);
+            return;
+        }
+
+        Instance = this;
+    }
 
     void Start()
     {
@@ -170,10 +184,7 @@ public class GunController : MonoBehaviour
         WeaponManager.Weapon weapon =
             weaponManager.CurrentWeapon;
 
-        if (weapon == null)
-            return;
-
-        if (currentAmmo <= 0)
+        if (weapon == null || currentAmmo <= 0)
             return;
 
         if (Time.time < nextFireTime)
@@ -217,7 +228,9 @@ public class GunController : MonoBehaviour
         WeaponManager.Weapon weapon =
             weaponManager.CurrentWeapon;
 
-        if (weapon == null || currentAmmo >= weapon.magazineSize)
+        if (weapon == null ||
+            currentAmmo >= weapon.magazineSize ||
+            reserveAmmo <= 0)
             return;
 
         reloadRoutine = StartCoroutine(ReloadProcess());
@@ -238,11 +251,23 @@ public class GunController : MonoBehaviour
                 weaponManager.CurrentWeapon;
 
             if (weapon != null)
-                currentAmmo = weapon.magazineSize;
+            {
+                int needed = weapon.magazineSize - currentAmmo;
+                int amount = Mathf.Min(needed, reserveAmmo);
+
+                currentAmmo += amount;
+                reserveAmmo -= amount;
+            }
         }
 
         isReloading = false;
         reloadRoutine = null;
+    }
+
+    public void AddReserveAmmo(int amount)
+    {
+        if (amount > 0)
+            reserveAmmo += amount;
     }
 
     public void StartAiming()
@@ -270,7 +295,10 @@ public class GunController : MonoBehaviour
         return isAiming;
     }
 
-    Material MakeGunMaterial(Color color, float metallic, float smoothness)
+    Material MakeGunMaterial(
+        Color color,
+        float metallic,
+        float smoothness)
     {
         Shader shader = Shader.Find("Standard");
 
@@ -348,7 +376,6 @@ public class GunController : MonoBehaviour
         gunModel.transform.localRotation =
             Quaternion.identity;
 
-        // Main receiver
         CreateGunPart(
             PrimitiveType.Cube, "Rifle Receiver",
             gunModel.transform,
@@ -357,7 +384,6 @@ public class GunController : MonoBehaviour
             gunMaterial, Vector3.zero
         );
 
-        // Barrel
         CreateGunPart(
             PrimitiveType.Cylinder, "Rifle Barrel",
             gunModel.transform,
@@ -366,7 +392,6 @@ public class GunController : MonoBehaviour
             metalMaterial, new Vector3(90, 0, 0)
         );
 
-        // Handguard
         CreateGunPart(
             PrimitiveType.Cube, "Rifle Handguard",
             gunModel.transform,
@@ -375,7 +400,6 @@ public class GunController : MonoBehaviour
             gripMaterial, Vector3.zero
         );
 
-        // Muzzle
         CreateGunPart(
             PrimitiveType.Cylinder, "Rifle Muzzle",
             gunModel.transform,
@@ -384,7 +408,6 @@ public class GunController : MonoBehaviour
             metalMaterial, new Vector3(90, 0, 0)
         );
 
-        // Stock
         CreateGunPart(
             PrimitiveType.Cube, "Rifle Stock",
             gunModel.transform,
@@ -393,7 +416,6 @@ public class GunController : MonoBehaviour
             gripMaterial, Vector3.zero
         );
 
-        // Grip
         CreateGunPart(
             PrimitiveType.Cube, "Rifle Grip",
             gunModel.transform,
@@ -402,7 +424,6 @@ public class GunController : MonoBehaviour
             gripMaterial, new Vector3(-12, 0, 0)
         );
 
-        // Magazine
         CreateGunPart(
             PrimitiveType.Cube, "Rifle Magazine",
             gunModel.transform,
@@ -411,7 +432,6 @@ public class GunController : MonoBehaviour
             metalMaterial, new Vector3(-8, 0, 0)
         );
 
-        // Top rail
         CreateGunPart(
             PrimitiveType.Cube, "Rifle Top Rail",
             gunModel.transform,
@@ -420,7 +440,6 @@ public class GunController : MonoBehaviour
             metalMaterial, Vector3.zero
         );
 
-        // Scope body
         CreateGunPart(
             PrimitiveType.Cylinder, "Rifle Scope",
             gunModel.transform,
@@ -429,7 +448,6 @@ public class GunController : MonoBehaviour
             gripMaterial, new Vector3(90, 0, 0)
         );
 
-        // Scope front lens
         CreateGunPart(
             PrimitiveType.Cylinder, "Scope Lens",
             gunModel.transform,
@@ -438,7 +456,6 @@ public class GunController : MonoBehaviour
             metalMaterial, new Vector3(90, 0, 0)
         );
 
-        // Muzzle flash light
         GameObject flash = new GameObject("Muzzle Flash Light");
         flash.transform.SetParent(gunModel.transform, false);
         flash.transform.localPosition = new Vector3(0, 0.02f, 0.82f);
@@ -470,5 +487,11 @@ public class GunController : MonoBehaviour
 
         muzzleLight.enabled = false;
         muzzleRoutine = null;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }
