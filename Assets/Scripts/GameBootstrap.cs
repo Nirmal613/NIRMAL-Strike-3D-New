@@ -17,21 +17,17 @@ public class GameBootstrap : MonoBehaviour
 
     void Start()
     {
-        // Core systems
+        gameObject.AddComponent<GameSettings>();
         gameObject.AddComponent<GameManager>();
         gameObject.AddComponent<AudioManager>();
         gameObject.AddComponent<WeaponManager>();
         gameObject.AddComponent<MissionManager>();
 
-        // World and player
         CreateWorld();
         CreatePlayer();
         CreateLighting();
 
-        // Enemy system
         gameObject.AddComponent<EnemySpawner>();
-
-        // User interface
         gameObject.AddComponent<MainMenu>();
         gameObject.AddComponent<PauseMenu>();
     }
@@ -47,19 +43,13 @@ public class GameBootstrap : MonoBehaviour
 
     Material MakeMaterial(Color color)
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        Shader shader = Shader.Find("Standard");
 
         if (shader == null)
-            shader = Shader.Find("Standard");
+            shader = Shader.Find("Universal Render Pipeline/Lit");
 
         if (shader == null)
-            shader = Shader.Find("Sprites/Default");
-
-        if (shader == null)
-        {
-            Debug.LogError("No supported shader found!");
             return null;
-        }
 
         Material material = new Material(shader);
         material.color = color;
@@ -68,19 +58,13 @@ public class GameBootstrap : MonoBehaviour
 
     void CreateWorld()
     {
-        Material ground = MakeMaterial(
-            new Color(0.25f, 0.28f, 0.25f)
-        );
-
-        Material road = MakeMaterial(
-            new Color(0.12f, 0.12f, 0.14f)
-        );
+        Material ground = MakeMaterial(new Color(0.25f, 0.28f, 0.25f));
+        Material road = MakeMaterial(new Color(0.12f, 0.12f, 0.14f));
 
         GameObject floor =
             GameObject.CreatePrimitive(PrimitiveType.Plane);
 
         floor.name = "City Ground";
-        floor.transform.position = Vector3.zero;
         floor.transform.localScale = new Vector3(10, 1, 10);
 
         if (ground != null)
@@ -106,7 +90,6 @@ public class GameBootstrap : MonoBehaviour
         if (road != null)
             road2.GetComponent<Renderer>().material = road;
 
-        // City buildings
         for (int x = -3; x <= 3; x++)
         {
             for (int z = -3; z <= 3; z++)
@@ -122,9 +105,7 @@ public class GameBootstrap : MonoBehaviour
                 building.name = "City Building";
 
                 building.transform.position = new Vector3(
-                    x * 13,
-                    height / 2f,
-                    z * 13
+                    x * 13, height / 2f, z * 13
                 );
 
                 building.transform.localScale = new Vector3(
@@ -142,10 +123,8 @@ public class GameBootstrap : MonoBehaviour
                 );
 
                 if (buildingMaterial != null)
-                {
                     building.GetComponent<Renderer>().material =
                         buildingMaterial;
-                }
             }
         }
     }
@@ -155,9 +134,7 @@ public class GameBootstrap : MonoBehaviour
         GameObject player = new GameObject("FPS Player");
 
         player.tag = "Player";
-
-        player.transform.position =
-            new Vector3(0, 1.1f, -15);
+        player.transform.position = new Vector3(0, 1.1f, -15);
 
         CharacterController controller =
             player.AddComponent<CharacterController>();
@@ -166,21 +143,14 @@ public class GameBootstrap : MonoBehaviour
         controller.radius = 0.4f;
         controller.center = Vector3.zero;
 
-        GameObject cameraObject =
-            new GameObject("FPS Camera");
+        GameObject cameraObject = new GameObject("FPS Camera");
 
         cameraObject.tag = "MainCamera";
         cameraObject.transform.SetParent(player.transform);
+        cameraObject.transform.localPosition = new Vector3(0, 0.65f, 0);
+        cameraObject.transform.localRotation = Quaternion.identity;
 
-        cameraObject.transform.localPosition =
-            new Vector3(0, 0.65f, 0);
-
-        cameraObject.transform.localRotation =
-            Quaternion.identity;
-
-        Camera camera =
-            cameraObject.AddComponent<Camera>();
-
+        Camera camera = cameraObject.AddComponent<Camera>();
         camera.fieldOfView = 75f;
 
         cameraObject.AddComponent<AudioListener>();
@@ -197,11 +167,9 @@ public class GameBootstrap : MonoBehaviour
 
     void CreateLighting()
     {
-        GameObject lightObject =
-            new GameObject("City Sun");
+        GameObject lightObject = new GameObject("City Sun");
 
         Light sun = lightObject.AddComponent<Light>();
-
         sun.type = LightType.Directional;
         sun.intensity = 1.2f;
 
