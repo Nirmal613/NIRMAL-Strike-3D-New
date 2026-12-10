@@ -72,6 +72,8 @@ public class GunController : MonoBehaviour
 
     void Update()
     {
+        CheckWeaponChange();
+
         if (fpsCamera != null)
         {
             float targetFOV = isAiming ? aimFOV : normalFOV;
@@ -124,15 +126,33 @@ public class GunController : MonoBehaviour
         if (weapon == null)
             return;
 
-        lastWeaponIndex = weaponManager.currentWeaponIndex;
-        currentAmmo = weapon.magazineSize;
-        isReloading = false;
-
         if (reloadRoutine != null)
         {
             StopCoroutine(reloadRoutine);
             reloadRoutine = null;
         }
+
+        isReloading = false;
+
+        lastWeaponIndex = weaponManager.currentWeaponIndex;
+
+        currentAmmo = weapon.currentAmmo;
+        reserveAmmo = weapon.reserveAmmo;
+    }
+
+    void SyncAmmo()
+    {
+        if (weaponManager == null)
+            return;
+
+        WeaponManager.Weapon weapon =
+            weaponManager.CurrentWeapon;
+
+        if (weapon == null)
+            return;
+
+        currentAmmo = weapon.currentAmmo;
+        reserveAmmo = weapon.reserveAmmo;
     }
 
     void CheckWeaponChange()
@@ -142,6 +162,8 @@ public class GunController : MonoBehaviour
 
         if (weaponManager.currentWeaponIndex != lastWeaponIndex)
             UpdateWeapon();
+        else
+            SyncAmmo();
     }
 
     public void SelectWeapon(int index)
@@ -184,7 +206,7 @@ public class GunController : MonoBehaviour
         WeaponManager.Weapon weapon =
             weaponManager.CurrentWeapon;
 
-        if (weapon == null || currentAmmo <= 0)
+        if (weapon == null || weapon.currentAmmo <= 0)
             return;
 
         if (Time.time < nextFireTime)
@@ -193,7 +215,9 @@ public class GunController : MonoBehaviour
         nextFireTime = Time.time +
             Mathf.Max(weapon.fireRate, 0.05f);
 
-        currentAmmo--;
+        weapon.currentAmmo--;
+
+        SyncAmmo();
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayGun();
@@ -229,14 +253,16 @@ public class GunController : MonoBehaviour
             weaponManager.CurrentWeapon;
 
         if (weapon == null ||
-            currentAmmo >= weapon.magazineSize ||
-            reserveAmmo <= 0)
+            weapon.currentAmmo >= weapon.magazineSize ||
+            weapon.reserveAmmo <= 0)
             return;
 
-        reloadRoutine = StartCoroutine(ReloadProcess());
+        reloadRoutine = StartCoroutine(
+            ReloadProcess(weaponManager.currentWeaponIndex)
+        );
     }
 
-    IEnumerator ReloadProcess()
+    IEnumerator ReloadProcess(int weaponIndex)
     {
         isReloading = true;
 
@@ -245,29 +271,40 @@ public class GunController : MonoBehaviour
 
         yield return new WaitForSeconds(reloadDuration);
 
-        if (weaponManager != null)
+        if (weaponManager != null &&
+            weaponManager.currentWeaponIndex == weaponIndex)
         {
             WeaponManager.Weapon weapon =
                 weaponManager.CurrentWeapon;
 
             if (weapon != null)
             {
-                int needed = weapon.magazineSize - currentAmmo;
-                int amount = Mathf.Min(needed, reserveAmmo);
+                int needed =
+                    weapon.magazineSize - weapon.currentAmmo;
 
-                currentAmmo += amount;
-                reserveAmmo -= amount;
+                int amount = Mathf.Min(
+                    needed,
+                    weapon.reserveAmmo
+                );
+
+                weapon.currentAmmo += amount;
+                weapon.reserveAmmo -= amount;
             }
         }
 
         isReloading = false;
         reloadRoutine = null;
+
+        SyncAmmo();
     }
 
     public void AddReserveAmmo(int amount)
     {
-        if (amount > 0)
-            reserveAmmo += amount;
+        if (weaponManager == null || amount <= 0)
+            return;
+
+        weaponManager.AddReserveAmmo(amount);
+        SyncAmmo();
     }
 
     public void StartAiming()
