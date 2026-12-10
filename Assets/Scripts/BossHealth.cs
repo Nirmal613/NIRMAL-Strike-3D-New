@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using System;
 
@@ -22,7 +23,10 @@ public class BossHealth : MonoBehaviour
         if (isDead || damage <= 0f)
             return;
 
-        currentHealth = Mathf.Max(0f, currentHealth - damage);
+        currentHealth = Mathf.Max(
+            0f,
+            currentHealth - damage
+        );
 
         DamagePopup.Show(
             transform.position + Vector3.up * 2f,
@@ -35,7 +39,12 @@ public class BossHealth : MonoBehaviour
 
     public float HealthPercentage
     {
-        get { return currentHealth / maxHealth; }
+        get
+        {
+            return maxHealth > 0f
+                ? currentHealth / maxHealth
+                : 0f;
+        }
     }
 
     void Die()
@@ -59,7 +68,10 @@ public class BossHealth : MonoBehaviour
         if (MissionManager.Instance != null)
             MissionManager.Instance.RegisterKill();
 
-        Debug.Log("BOSS DEFEATED!");
+        if (AchievementSystem.Instance != null)
+            AchievementSystem.Instance.AddKill();
+
+        Debug.Log("BOSS DEFEATED! REWARD: 500 COINS");
 
         Destroy(gameObject, 2f);
     }
