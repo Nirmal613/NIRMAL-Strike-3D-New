@@ -5,9 +5,14 @@ public class GrenadeSystem : MonoBehaviour
 {
     public static GrenadeSystem Instance { get; private set; }
 
+    [Header("Grenade Settings")]
     public GameObject grenadePrefab;
     public Transform throwPoint;
 
+    [Header("Grenade Inventory")]
+    [Min(0)] public int grenadeCount = 3;
+
+    [Header("Throw Settings")]
     public float throwForce = 15f;
     public float explosionRadius = 8f;
     public int explosionDamage = 100;
@@ -24,11 +29,27 @@ public class GrenadeSystem : MonoBehaviour
         Instance = this;
     }
 
+    public void AddGrenades(int amount)
+    {
+        if (amount <= 0)
+            return;
+
+        grenadeCount += amount;
+
+        Debug.Log("GRENADES COLLECTED: " + grenadeCount);
+    }
+
     public void ThrowGrenade()
     {
         if (GameManager.Instance != null &&
             GameManager.Instance.gameEnded)
             return;
+
+        if (grenadeCount <= 0)
+        {
+            Debug.Log("NO GRENADES LEFT!");
+            return;
+        }
 
         if (grenadePrefab == null || throwPoint == null)
         {
@@ -48,7 +69,8 @@ public class GrenadeSystem : MonoBehaviour
             rb = grenade.AddComponent<Rigidbody>();
 
         rb.AddForce(
-            throwPoint.forward * throwForce + Vector3.up * 4f,
+            throwPoint.forward * throwForce +
+            Vector3.up * 4f,
             ForceMode.Impulse
         );
 
@@ -63,6 +85,10 @@ public class GrenadeSystem : MonoBehaviour
             explosionRadius,
             explosionDamage
         );
+
+        grenadeCount--;
+
+        Debug.Log("GRENADES LEFT: " + grenadeCount);
     }
 
     void OnDestroy()
@@ -101,7 +127,8 @@ public class GrenadeProjectile : MonoBehaviour
         exploded = true;
 
         Collider[] hits = Physics.OverlapSphere(
-            transform.position, radius
+            transform.position,
+            radius
         );
 
         foreach (Collider hit in hits)
@@ -119,12 +146,14 @@ public class GrenadeProjectile : MonoBehaviour
 
         effect.name = "Grenade Explosion";
         effect.transform.position = transform.position;
-        effect.transform.localScale = Vector3.one * radius * 2f;
+        effect.transform.localScale =
+            Vector3.one * radius * 2f;
 
         Renderer rend = effect.GetComponent<Renderer>();
 
         if (rend != null)
-            rend.material.color = new Color(1f, 0.3f, 0f, 0.5f);
+            rend.material.color =
+                new Color(1f, 0.3f, 0f, 0.5f);
 
         Collider col = effect.GetComponent<Collider>();
 
