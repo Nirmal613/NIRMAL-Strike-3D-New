@@ -1,13 +1,14 @@
+
 using UnityEngine;
 
 public class WorldEnvironmentBuilder : MonoBehaviour
 {
-    Material roadMaterial;
     Material lampMaterial;
     Material treeMaterial;
     Material leafMaterial;
     Material lineMaterial;
-    Material windowMaterial;
+    Material barrierMaterial;
+    Material bulbMaterial;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreateEnvironment()
@@ -15,10 +16,8 @@ public class WorldEnvironmentBuilder : MonoBehaviour
         if (FindObjectOfType<WorldEnvironmentBuilder>() != null)
             return;
 
-        GameObject environment =
-            new GameObject("NIRMAL City Environment");
-
-        environment.AddComponent<WorldEnvironmentBuilder>();
+        new GameObject("NIRMAL City Environment")
+            .AddComponent<WorldEnvironmentBuilder>();
     }
 
     void Start()
@@ -33,12 +32,8 @@ public class WorldEnvironmentBuilder : MonoBehaviour
     Material MakeMaterial(Color color)
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-
-        if (shader == null)
-            shader = Shader.Find("Standard");
-
-        if (shader == null)
-            return null;
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) return null;
 
         Material material = new Material(shader);
         material.color = color;
@@ -47,12 +42,12 @@ public class WorldEnvironmentBuilder : MonoBehaviour
 
     void CreateMaterials()
     {
-        roadMaterial = MakeMaterial(new Color(0.16f, 0.16f, 0.17f));
         lampMaterial = MakeMaterial(new Color(0.08f, 0.09f, 0.10f));
         treeMaterial = MakeMaterial(new Color(0.25f, 0.15f, 0.08f));
         leafMaterial = MakeMaterial(new Color(0.12f, 0.30f, 0.13f));
         lineMaterial = MakeMaterial(new Color(0.90f, 0.85f, 0.55f));
-        windowMaterial = MakeMaterial(new Color(0.20f, 0.35f, 0.42f));
+        barrierMaterial = MakeMaterial(new Color(0.85f, 0.32f, 0.08f));
+        bulbMaterial = MakeMaterial(new Color(1f, 0.82f, 0.40f));
     }
 
     GameObject CreatePart(
@@ -60,7 +55,8 @@ public class WorldEnvironmentBuilder : MonoBehaviour
         string partName,
         Vector3 position,
         Vector3 scale,
-        Material material)
+        Material material,
+        bool keepCollider = false)
     {
         GameObject part = GameObject.CreatePrimitive(type);
         part.name = partName;
@@ -68,9 +64,15 @@ public class WorldEnvironmentBuilder : MonoBehaviour
         part.transform.localScale = scale;
 
         Renderer renderer = part.GetComponent<Renderer>();
-
         if (renderer != null && material != null)
             renderer.material = material;
+
+        if (!keepCollider)
+        {
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null)
+                Destroy(collider);
+        }
 
         return part;
     }
@@ -102,19 +104,13 @@ public class WorldEnvironmentBuilder : MonoBehaviour
             lampMaterial
         );
 
-        GameObject bulb = CreatePart(
+        CreatePart(
             PrimitiveType.Sphere,
             "Street Light Bulb",
             position + new Vector3(1.25f, 5.7f, 0f),
             new Vector3(0.30f, 0.20f, 0.30f),
-            MakeMaterial(new Color(1f, 0.85f, 0.45f))
+            bulbMaterial
         );
-
-        Light light = bulb.AddComponent<Light>();
-        light.type = LightType.Point;
-        light.color = new Color(1f, 0.78f, 0.42f);
-        light.range = 9f;
-        light.intensity = 1.2f;
     }
 
     void CreateRoadMarkings()
@@ -179,7 +175,8 @@ public class WorldEnvironmentBuilder : MonoBehaviour
                 "Roadside Barrier",
                 new Vector3(-11.5f, 0.45f, z),
                 new Vector3(0.35f, 0.9f, 5f),
-                roadMaterial
+                barrierMaterial,
+                true
             );
 
             CreatePart(
@@ -187,7 +184,8 @@ public class WorldEnvironmentBuilder : MonoBehaviour
                 "Roadside Barrier",
                 new Vector3(11.5f, 0.45f, z),
                 new Vector3(0.35f, 0.9f, 5f),
-                roadMaterial
+                barrierMaterial,
+                true
             );
         }
     }
