@@ -6,7 +6,6 @@ public class WeaponUpgradeSystem : MonoBehaviour
 
     public int weaponLevel = 1;
     public int maxLevel = 10;
-
     public float damage = 25f;
     public int upgradeCost = 200;
 
@@ -19,32 +18,28 @@ public class WeaponUpgradeSystem : MonoBehaviour
         }
 
         Instance = this;
-        LoadUpgrade();
+
+        weaponLevel = PlayerPrefs.GetInt("NS3D_WEAPON_LEVEL", 1);
+        damage = PlayerPrefs.GetFloat("NS3D_WEAPON_DAMAGE", 25f);
+        upgradeCost = PlayerPrefs.GetInt("NS3D_WEAPON_COST", 200);
     }
 
     public bool UpgradeWeapon()
     {
-        if (weaponLevel >= maxLevel)
-            return false;
-
-        if (CurrencySystem.Instance == null)
-            return false;
-
-        if (!CurrencySystem.Instance.SpendCoins(upgradeCost))
+        if (weaponLevel >= maxLevel ||
+            CurrencySystem.Instance == null ||
+            !CurrencySystem.Instance.SpendCoins(upgradeCost))
             return false;
 
         weaponLevel++;
         damage += 10f;
         upgradeCost += 150;
 
-        SaveUpgrade();
-
-        Debug.Log("WEAPON UPGRADED: " + weaponLevel);
-
+        Save();
         return true;
     }
 
-    void SaveUpgrade()
+    void Save()
     {
         PlayerPrefs.SetInt("NS3D_WEAPON_LEVEL", weaponLevel);
         PlayerPrefs.SetFloat("NS3D_WEAPON_DAMAGE", damage);
@@ -52,10 +47,8 @@ public class WeaponUpgradeSystem : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    void LoadUpgrade()
+    void OnDestroy()
     {
-        weaponLevel = PlayerPrefs.GetInt("NS3D_WEAPON_LEVEL", 1);
-        damage = PlayerPrefs.GetFloat("NS3D_WEAPON_DAMAGE", 25f);
-        upgradeCost = PlayerPrefs.GetInt("NS3D_WEAPON_COST", 200);
+        if (Instance == this) Instance = null;
     }
 }
