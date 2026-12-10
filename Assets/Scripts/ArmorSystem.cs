@@ -3,89 +3,57 @@ using UnityEngine;
 public class ArmorSystem : MonoBehaviour
 {
     public static ArmorSystem Instance;
-
     public float maxArmor = 100f;
     public float currentArmor = 100f;
 
-    private GUIStyle armorStyle;
-
     void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
     }
 
-    void Start()
+    public float AbsorbDamage(float damage)
     {
-        currentArmor = maxArmor;
+        if (damage <= 0f) return 0f;
 
-        armorStyle = new GUIStyle();
-        armorStyle.fontSize = 22;
-        armorStyle.fontStyle = FontStyle.Bold;
-        armorStyle.normal.textColor = Color.white;
+        float absorbed = Mathf.Min(currentArmor, damage);
+        currentArmor -= absorbed;
+        return damage - absorbed;
     }
 
     public void TakeDamage(float damage)
     {
-        if (damage <= 0) return;
+        float remaining = AbsorbDamage(damage);
 
-        float remainingDamage = damage;
-
-        if (currentArmor > 0)
-        {
-            float absorbed = Mathf.Min(
-                currentArmor,
-                remainingDamage
-            );
-
-            currentArmor -= absorbed;
-            remainingDamage -= absorbed;
-        }
-
-        if (remainingDamage > 0 &&
-            PlayerHealth.Instance != null)
-        {
-            PlayerHealth.Instance.TakeDamage(
-                remainingDamage
-            );
-        }
+        if (remaining > 0f && PlayerHealth.Instance != null)
+            PlayerHealth.Instance.TakeDamage(remaining);
     }
 
     public void RestoreArmor(float amount)
     {
-        currentArmor = Mathf.Clamp(
-            currentArmor + amount,
-            0,
-            maxArmor
-        );
+        currentArmor = Mathf.Clamp(currentArmor + amount, 0f, maxArmor);
+    }
+
+    public float ArmorPercentage
+    {
+        get { return maxArmor > 0 ? currentArmor / maxArmor : 0f; }
     }
 
     void OnGUI()
     {
-        float barWidth = 220f;
+        GUI.Label(new Rect(15, 125, 220, 28),
+            "ARMOR: " + Mathf.CeilToInt(currentArmor));
+        GUI.Box(new Rect(15, 155, 180, 14), "");
+        GUI.Box(new Rect(17, 157, 176 * ArmorPercentage, 10), "");
+    }
 
-        GUI.Box(
-            new Rect(15, 215, barWidth, 22),
-            ""
-        );
-
-        GUI.color = Color.cyan;
-
-        GUI.Box(
-            new Rect(
-                15,
-                215,
-                barWidth * (currentArmor / maxArmor),
-                22
-            ),
-            ""
-        );
-
-        GUI.color = Color.white;
-
-        GUI.Label(
-            new Rect(20, 240, 220, 30),
-            "ARMOR: " + Mathf.CeilToInt(currentArmor),
-            armorStyle
-        );
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 }
