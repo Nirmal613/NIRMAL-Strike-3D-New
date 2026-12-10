@@ -6,17 +6,22 @@ public class ShopSystem : MonoBehaviour
 
     public int healthPackCost = 100;
     public int ammoPackCost = 150;
-    public int grenadeCost = 200;
+    public int armorPackCost = 200;
 
     void Awake()
     {
         Instance = this;
     }
 
+    bool Purchase(int cost)
+    {
+        return CurrencySystem.Instance != null &&
+               CurrencySystem.Instance.SpendCoins(cost);
+    }
+
     public bool BuyHealthPack()
     {
-        if (!Buy(healthPackCost))
-            return false;
+        if (!Purchase(healthPackCost)) return false;
 
         if (PlayerHealth.Instance != null)
             PlayerHealth.Instance.Heal(50f);
@@ -26,29 +31,27 @@ public class ShopSystem : MonoBehaviour
 
     public bool BuyAmmoPack()
     {
-        if (!Buy(ammoPackCost))
-            return false;
+        if (!Purchase(ammoPackCost)) return false;
 
-        Debug.Log("AMMO PURCHASED");
-
-        return true;
-    }
-
-    public bool BuyGrenade()
-    {
-        if (!Buy(grenadeCost))
-            return false;
-
-        Debug.Log("GRENADE PURCHASED");
+        WeaponReloadSystem reload = WeaponReloadSystem.Instance;
+        if (reload != null)
+            reload.AddAmmo(60);
 
         return true;
     }
 
-    bool Buy(int cost)
+    public bool BuyArmorPack()
     {
-        if (CurrencySystem.Instance == null)
-            return false;
+        if (!Purchase(armorPackCost)) return false;
 
-        return CurrencySystem.Instance.SpendCoins(cost);
+        if (ArmorSystem.Instance != null)
+            ArmorSystem.Instance.RestoreArmor(50f);
+
+        return true;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 }
