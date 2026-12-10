@@ -20,10 +20,7 @@ public class MainMenu : MonoBehaviour
         Time.timeScale = 0f;
 
         if (MissionManager.Instance != null)
-        {
-            selectedMission =
-                MissionManager.Instance.currentMission;
-        }
+            selectedMission = MissionManager.Instance.currentMission;
     }
 
     void OnGUI()
@@ -91,7 +88,6 @@ public class MainMenu : MonoBehaviour
         float buttonWidth = Mathf.Min(280f, w - 50f);
         float buttonHeight = 55f;
         float x = (w - buttonWidth) / 2f;
-
         float startY = h * 0.34f;
 
         if (GUI.Button(
@@ -206,6 +202,7 @@ public class MainMenu : MonoBehaviour
 
         float listTop = 145f;
         float bottomSpace = 180f;
+
         float listHeight = Mathf.Max(
             100f,
             h - listTop - bottomSpace
@@ -230,7 +227,6 @@ public class MainMenu : MonoBehaviour
                 manager.missions[i];
 
             bool unlocked = i < manager.unlockedMission;
-
             bool isSelected = selectedMission == i;
 
             string status = unlocked
@@ -275,10 +271,8 @@ public class MainMenu : MonoBehaviour
             infoStyle
         );
 
-        bool selectedUnlocked =
+        GUI.enabled =
             selectedMission < manager.unlockedMission;
-
-        GUI.enabled = selectedUnlocked;
 
         if (GUI.Button(
             new Rect(w / 2 - 110, h - 80, 220, 55),
@@ -315,10 +309,15 @@ public class MainMenu : MonoBehaviour
             return;
         }
 
+        // Load selected mission without reloading the scene.
         manager.LoadMission(selectedMission);
 
         if (GameManager.Instance != null)
-            GameManager.Instance.ResetGame();
+        {
+            GameManager.Instance.totalKills = 0;
+            GameManager.Instance.gameEnded = false;
+            GameManager.Instance.missionWon = false;
+        }
 
         menuOpen = false;
         missionSelectOpen = false;
@@ -327,7 +326,7 @@ public class MainMenu : MonoBehaviour
         Time.timeScale = 1f;
 
         Debug.Log(
-            "STARTING MISSION: " +
+            "GAME STARTED: " +
             manager.CurrentMission.missionName
         );
     }
