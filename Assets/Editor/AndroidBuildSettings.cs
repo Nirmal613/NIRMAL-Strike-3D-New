@@ -1,3 +1,4 @@
+
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -5,6 +6,13 @@ using System.IO;
 
 public static class AndroidBuildSettings
 {
+    // GitHub Actions entry point
+    public static void BuildAndroidWithScenes()
+    {
+        NirmalProjectSetup.CreateScenes();
+        BuildAPK();
+    }
+
     [MenuItem("NIRMAL STRIKE 3D/Build Android APK")]
     public static void BuildAPK()
     {
@@ -18,12 +26,13 @@ public static class AndroidBuildSettings
         {
             if (!File.Exists(scene))
             {
-                Debug.LogError("Missing scene: " + scene + ". Run Create Complete Prototype Scenes first.");
-                return;
+                Debug.LogError("Missing scene: " + scene);
+                throw new System.Exception("Scene generation failed.");
             }
         }
 
         Directory.CreateDirectory("Build");
+
         BuildPlayerOptions options = new BuildPlayerOptions
         {
             scenes = scenes,
@@ -33,9 +42,10 @@ public static class AndroidBuildSettings
         };
 
         BuildReport report = BuildPipeline.BuildPlayer(options);
-        if (report.summary.result == BuildResult.Succeeded)
-            Debug.Log("APK created: Build/NIRMAL-Strike-3D.apk");
-        else
-            Debug.LogError("APK build failed: " + report.summary.result);
+
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new System.Exception("Android APK build failed: " + report.summary.result);
+
+        Debug.Log("APK created successfully!");
     }
 }
