@@ -1,7 +1,10 @@
+
 using UnityEngine;
 
 public class GrenadeSystem : MonoBehaviour
 {
+    public static GrenadeSystem Instance { get; private set; }
+
     public GameObject grenadePrefab;
     public Transform throwPoint;
 
@@ -9,6 +12,17 @@ public class GrenadeSystem : MonoBehaviour
     public float explosionRadius = 8f;
     public int explosionDamage = 100;
     public float explosionDelay = 3f;
+
+    void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+    }
 
     public void ThrowGrenade()
     {
@@ -34,8 +48,7 @@ public class GrenadeSystem : MonoBehaviour
             rb = grenade.AddComponent<Rigidbody>();
 
         rb.AddForce(
-            throwPoint.forward * throwForce +
-            Vector3.up * 4f,
+            throwPoint.forward * throwForce + Vector3.up * 4f,
             ForceMode.Impulse
         );
 
@@ -51,6 +64,12 @@ public class GrenadeSystem : MonoBehaviour
             explosionDamage
         );
     }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
 }
 
 public class GrenadeProjectile : MonoBehaviour
@@ -61,8 +80,10 @@ public class GrenadeProjectile : MonoBehaviour
     private bool initialized;
     private bool exploded;
 
-    public void Initialize(float explosionDelay,
-        float explosionRadius, int explosionDamage)
+    public void Initialize(
+        float explosionDelay,
+        float explosionRadius,
+        int explosionDamage)
     {
         delay = explosionDelay;
         radius = explosionRadius;
@@ -74,7 +95,8 @@ public class GrenadeProjectile : MonoBehaviour
 
     void Explode()
     {
-        if (exploded || !initialized) return;
+        if (exploded || !initialized)
+            return;
 
         exploded = true;
 
