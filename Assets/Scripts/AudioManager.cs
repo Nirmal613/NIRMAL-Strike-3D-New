@@ -5,9 +5,8 @@ public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance;
 
-    [Header("Audio Settings")]
     [Range(0f, 1f)]
-    public float masterVolume = 1f;
+    public float masterVolume = 0.8f;
 
     public bool soundEnabled = true;
 
@@ -38,7 +37,6 @@ public class AudioManager : MonoBehaviour
         source.playOnAwake = false;
         source.loop = false;
         source.spatialBlend = 0f;
-        source.volume = masterVolume;
 
         gunSound = CreateSound(90f, 0.16f, 0.8f, true);
         hitSound = CreateSound(650f, 0.10f, 0.5f, false);
@@ -84,7 +82,6 @@ public class AudioManager : MonoBehaviour
         );
 
         clip.SetData(samples, 0);
-
         return clip;
     }
 
@@ -93,7 +90,7 @@ public class AudioManager : MonoBehaviour
         if (!soundEnabled || source == null || clip == null)
             return;
 
-        source.PlayOneShot(clip, Mathf.Clamp01(masterVolume));
+        source.PlayOneShot(clip, masterVolume);
     }
 
     public void PlayGun()
@@ -119,8 +116,6 @@ public class AudioManager : MonoBehaviour
     public void SetVolume(float volume)
     {
         masterVolume = Mathf.Clamp01(volume);
-        if (source != null)
-            source.volume = masterVolume;
     }
 
     public void SetSoundEnabled(bool enabled)
@@ -134,8 +129,6 @@ public class AudioManager : MonoBehaviour
     void OnDestroy()
     {
         if (Instance == this)
-        {
             Instance = null;
-        }
     }
 }
