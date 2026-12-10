@@ -123,10 +123,12 @@ public class GameHUD : MonoBehaviour
         }
 
         int ammo = gun != null ? gun.currentAmmo : 0;
+        int reserve = gun != null ? gun.reserveAmmo : 0;
 
         GUI.Box(
             new Rect(x, y, width, 36f * scale),
-            weaponName + "  |  AMMO: " + ammo
+            weaponName + "  |  AMMO: " +
+            ammo + " / " + reserve
         );
 
         y += 43f * scale;
@@ -141,6 +143,16 @@ public class GameHUD : MonoBehaviour
             new Rect(x, y, width, 34f * scale),
             "KILLS: " + kills + "/" + target
         );
+
+        if (CurrencySystem.Instance != null)
+        {
+            y += 40f * scale;
+
+            GUI.Box(
+                new Rect(x, y, width, 32f * scale),
+                "COINS: " + CurrencySystem.Instance.coins
+            );
+        }
 
         if (gun != null && gun.IsReloading())
         {
