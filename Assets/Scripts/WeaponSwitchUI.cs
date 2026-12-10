@@ -1,127 +1,79 @@
-
 using UnityEngine;
 
 public class WeaponSwitchUI : MonoBehaviour
 {
-    [Header("Weapon References")]
     public WeaponManager weaponManager;
-
-    [Header("Optional UI")]
     public GameObject[] weaponHighlights;
 
-    private int lastSelectedWeapon = -1;
+    int lastSelected = -1;
 
     void Start()
     {
-        FindWeaponManager();
-        UpdateWeaponUI();
+        FindManager();
+        UpdateUI();
     }
 
-    void FindWeaponManager()
+    void Update()
+    {
+        if (weaponManager == null) FindManager();
+
+        if (weaponManager != null &&
+            lastSelected != weaponManager.currentWeaponIndex)
+            UpdateUI();
+    }
+
+    void FindManager()
     {
         if (weaponManager == null)
             weaponManager = FindObjectOfType<WeaponManager>();
     }
 
-    void Update()
+    bool CanSwitch()
     {
-        if (weaponManager == null)
-            FindWeaponManager();
+        FindManager();
 
-        if (weaponManager == null)
-            return;
-
-        if (lastSelectedWeapon != weaponManager.currentWeaponIndex)
-        {
-            UpdateWeaponUI();
-        }
+        return weaponManager != null &&
+            (GameManager.Instance == null ||
+             !GameManager.Instance.gameEnded);
     }
 
-    public void SelectRifle()
-    {
-        SwitchWeapon(0);
-    }
-
-    public void SelectSniper()
-    {
-        SwitchWeapon(1);
-    }
-
-    public void SelectPistol()
-    {
-        SwitchWeapon(2);
-    }
+    public void SelectRifle() { SwitchWeapon(0); }
+    public void SelectSniper() { SwitchWeapon(1); }
+    public void SelectPistol() { SwitchWeapon(2); }
 
     public void NextWeapon()
     {
-        if (!CanSwitch())
-            return;
-
+        if (!CanSwitch()) return;
         weaponManager.NextWeapon();
-        UpdateWeaponUI();
+        UpdateUI();
     }
 
     public void PreviousWeapon()
     {
-        if (!CanSwitch())
-            return;
-
+        if (!CanSwitch()) return;
         weaponManager.PreviousWeapon();
-        UpdateWeaponUI();
+        UpdateUI();
     }
 
     void SwitchWeapon(int index)
     {
-        if (!CanSwitch())
-            return;
-
+        if (!CanSwitch()) return;
         weaponManager.SwitchWeapon(index);
-        UpdateWeaponUI();
+        UpdateUI();
     }
 
-    bool CanSwitch()
+    void UpdateUI()
     {
-        FindWeaponManager();
+        if (weaponManager == null) return;
 
-        if (weaponManager == null)
-        {
-            Debug.LogWarning("WeaponManager not found!");
-            return false;
-        }
+        lastSelected = weaponManager.currentWeaponIndex;
 
-        if (GameManager.Instance != null &&
-            GameManager.Instance.gameEnded)
-            return false;
-
-        return true;
-    }
-
-    void UpdateWeaponUI()
-    {
-        if (weaponManager == null)
-            return;
-
-        lastSelectedWeapon = weaponManager.currentWeaponIndex;
-
-        if (weaponHighlights == null)
-            return;
+        if (weaponHighlights == null) return;
 
         for (int i = 0; i < weaponHighlights.Length; i++)
         {
             if (weaponHighlights[i] != null)
-            {
-                weaponHighlights[i].SetActive(
-                    i == lastSelectedWeapon
-                );
-            }
-        }
-
-        WeaponManager.Weapon weapon =
-            weaponManager.CurrentWeapon;
-
-        if (weapon != null)
-        {
-            Debug.Log("CURRENT WEAPON: " + weapon.weaponName);
+                weaponHighlights[i].SetActive(i == lastSelected);
         }
     }
 }
