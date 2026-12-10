@@ -1,3 +1,4 @@
+
 using System.Collections;
 using UnityEngine;
 
@@ -8,12 +9,12 @@ public class EnemySpawner : MonoBehaviour
     [Min(1)] public int enemyCount = 5;
     [Min(5f)] public float spawnRadius = 40f;
     [Min(0.1f)] public float respawnDelay = 3f;
-    public float spawnHeight = 0f;
+    public float spawnHeight = 0.1f;
     public float minimumSpawnDistance = 18f;
     public Transform player;
 
-    int nextEnemyId = 1;
-    bool duplicate;
+    private int nextEnemyId = 1;
+    private bool duplicate;
 
     void Awake()
     {
@@ -33,7 +34,6 @@ public class EnemySpawner : MonoBehaviour
 
         FindPlayer();
 
-        // Wave manager handles initial enemy spawning when available.
         if (EnemyWaveManager.Instance == null)
         {
             for (int i = 0; i < enemyCount; i++)
@@ -47,6 +47,20 @@ public class EnemySpawner : MonoBehaviour
             player = PlayerHealth.Instance.transform;
     }
 
+    bool IsSafePosition(Vector3 position)
+    {
+        Vector3 lower = position + Vector3.up * 0.75f;
+        Vector3 upper = position + Vector3.up * 1.65f;
+
+        return !Physics.CheckCapsule(
+            lower,
+            upper,
+            0.35f,
+            ~0,
+            QueryTriggerInteraction.Ignore
+        );
+    }
+
     Vector3 GetSpawnPosition()
     {
         FindPlayer();
@@ -55,25 +69,75 @@ public class EnemySpawner : MonoBehaviour
             ? player.position
             : Vector3.zero;
 
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 100; i++)
         {
-            Vector2 random = Random.insideUnitCircle * spawnRadius;
+            Vector3 candidate;
 
-            if (random.magnitude < minimumSpawnDistance)
+            // Enemies spawn on the open road corridors.
+            if (Random.value < 0.7f)
+            {
+                float direction = Random.value < 0.5f ? -1f : 1f;
+
+                float distance = Random.Range(
+                    minimumSpawnDistance,
+                    spawnRadius
+                );
+
+                candidate = new Vector3(
+                    Random.Range(-2.5f, 2.5f),
+                    spawnHeight,
+                    Mathf.Clamp(
+                        center.z + direction * distance,
+                        -44f,
+                        44f
+                    )
+                );
+            }
+            else
+            {
+                float direction = Random.value < 0.5f ? -1f : 1f;
+
+                float distance = Random.Range(
+                    minimumSpawnDistance,
+                    spawnRadius
+                );
+
+                candidate = new Vector3(
+                    Mathf.Clamp(
+                        center.x + direction * distance,
+                        -44f,
+                        44f
+                    ),
+                    spawnHeight,
+                    Random.Range(-2.5f, 2.5f)
+                );
+            }
+
+            if (Vector3.Distance(candidate, center) <
+                minimumSpawnDistance)
                 continue;
 
-            Vector3 position = new Vector3(
-                center.x + random.x,
-                spawnHeight,
-                center.z + random.y
-            );
-
-            if (player == null ||
-                Vector3.Distance(position, player.position) >= minimumSpawnDistance)
-                return position;
+            if (IsSafePosition(candidate))
+                return candidate;
         }
 
-        return center + Vector3.forward * spawnRadius;
+        // Safe fallback positions along the main road.
+        for (int i = 0; i < 10; i++)
+        {
+            Vector3 fallback = new Vector3(
+                0f,
+                spawnHeight,
+                Mathf.Clamp(center.z + 25f + i * 2f, -44f, 44f)
+            );
+
+            if (Vector3.Distance(fallback, center) >=
+                minimumSpawnDistance &&
+                IsSafePosition(fallback))
+                return fallback;
+        }
+
+        Debug.LogWarning("EnemySpawner: No safe spawn position found.");
+        return Vector3.zero;
     }
 
     public void SpawnEnemy()
@@ -81,9 +145,18 @@ public class EnemySpawner : MonoBehaviour
         if (duplicate) return;
 
         if (GameManager.Instance != null &&
-            GameManager.Instance.gameEnded) return;
+            GameManager.Instance.gameEnded)
+            return;
 
-        SpawnEnemy(GetSpawnPosition());
+        Vector3 position = GetSpawnPosition();
+
+        if (position == Vector3.zero)
+        {
+            Debug.LogWarning("Enemy spawn skipped: unsafe location.");
+            return;
+        }
+
+        SpawnEnemy(position);
     }
 
     public void SpawnEnemy(Vector3 position)
@@ -91,7 +164,14 @@ public class EnemySpawner : MonoBehaviour
         if (duplicate) return;
 
         if (GameManager.Instance != null &&
-            GameManager.Instance.gameEnded) return;
+            GameManager.Instance.gameEnded)
+            return;
+
+        if (!IsSafePosition(position))
+            position = GetSpawnPosition();
+
+        if (position == Vector3.zero)
+            return;
 
         GameObject enemy = new GameObject(
             "Enemy Soldier " + nextEnemyId++
@@ -99,7 +179,9 @@ public class EnemySpawner : MonoBehaviour
 
         enemy.transform.position = position;
 
-        CapsuleCollider capsule = enemy.AddComponent<CapsuleCollider>();
+        CapsuleCollider capsule =
+            enemy.AddComponent<CapsuleCollider>();
+
         capsule.center = new Vector3(0f, 1f, 0f);
         capsule.height = 2f;
         capsule.radius = 0.38f;
@@ -111,6 +193,7 @@ public class EnemySpawner : MonoBehaviour
         EnemyAI ai = enemy.AddComponent<EnemyAI>();
 
         FindPlayer();
+
         if (player != null)
             ai.SetTarget(player);
     }
@@ -120,7 +203,8 @@ public class EnemySpawner : MonoBehaviour
         if (duplicate) return;
 
         if (GameManager.Instance != null &&
-            GameManager.Instance.gameEnded) return;
+            GameManager.Instance.gameEnded)
+            return;
 
         StartCoroutine(RespawnRoutine());
     }
@@ -131,7 +215,9 @@ public class EnemySpawner : MonoBehaviour
 
         if (GameManager.Instance == null ||
             !GameManager.Instance.gameEnded)
+        {
             SpawnEnemy();
+        }
     }
 
     void OnDestroy()
