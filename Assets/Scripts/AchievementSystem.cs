@@ -3,18 +3,21 @@ using UnityEngine;
 public class AchievementSystem : MonoBehaviour
 {
     public static AchievementSystem Instance;
-    public int totalKills, headshots, completedMissions;
+
+    public int totalKills;
+    public int headshots;
+    public int completedMissions;
 
     void Awake()
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);
             return;
         }
 
         Instance = this;
-        DontDestroyOnLoad(gameObject);
+
         totalKills = PlayerPrefs.GetInt("NS3D_KILLS", 0);
         headshots = PlayerPrefs.GetInt("NS3D_HEADSHOTS", 0);
         completedMissions = PlayerPrefs.GetInt("NS3D_MISSIONS", 0);
@@ -51,18 +54,33 @@ public class AchievementSystem : MonoBehaviour
 
     void Check()
     {
-        if (totalKills == 100)
-            Debug.Log("ACHIEVEMENT UNLOCKED: 100 KILLS!");
+        if (totalKills >= 100 &&
+            PlayerPrefs.GetInt("ACH_100_KILLS", 0) == 0)
+        {
+            PlayerPrefs.SetInt("ACH_100_KILLS", 1);
+            Debug.Log("ACHIEVEMENT: 100 KILLS!");
+        }
 
-        if (headshots == 50)
-            Debug.Log("ACHIEVEMENT UNLOCKED: HEADSHOT MASTER!");
+        if (headshots >= 50 &&
+            PlayerPrefs.GetInt("ACH_50_HEADSHOTS", 0) == 0)
+        {
+            PlayerPrefs.SetInt("ACH_50_HEADSHOTS", 1);
+            Debug.Log("ACHIEVEMENT: HEADSHOT MASTER!");
+        }
 
-        if (completedMissions == 10)
-            Debug.Log("ACHIEVEMENT UNLOCKED: MISSION MASTER!");
+        if (completedMissions >= 10 &&
+            PlayerPrefs.GetInt("ACH_10_MISSIONS", 0) == 0)
+        {
+            PlayerPrefs.SetInt("ACH_10_MISSIONS", 1);
+            Debug.Log("ACHIEVEMENT: MISSION MASTER!");
+        }
+
+        PlayerPrefs.Save();
     }
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this)
+            Instance = null;
     }
 }
