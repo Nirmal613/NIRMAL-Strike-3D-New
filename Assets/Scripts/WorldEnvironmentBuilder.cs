@@ -13,8 +13,7 @@ public class WorldEnvironmentBuilder : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreateEnvironment()
     {
-        if (FindObjectOfType<WorldEnvironmentBuilder>() != null)
-            return;
+        if (FindObjectOfType<WorldEnvironmentBuilder>() != null) return;
 
         new GameObject("NIRMAL City Environment")
             .AddComponent<WorldEnvironmentBuilder>();
@@ -35,27 +34,23 @@ public class WorldEnvironmentBuilder : MonoBehaviour
         if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) return null;
 
-        Material material = new Material(shader);
-        material.color = color;
-        return material;
+        Material m = new Material(shader);
+        m.color = color;
+        return m;
     }
 
     void CreateMaterials()
     {
-        lampMaterial = MakeMaterial(new Color(0.08f, 0.09f, 0.10f));
-        treeMaterial = MakeMaterial(new Color(0.25f, 0.15f, 0.08f));
-        leafMaterial = MakeMaterial(new Color(0.12f, 0.30f, 0.13f));
-        lineMaterial = MakeMaterial(new Color(0.90f, 0.85f, 0.55f));
-        barrierMaterial = MakeMaterial(new Color(0.85f, 0.32f, 0.08f));
-        bulbMaterial = MakeMaterial(new Color(1f, 0.82f, 0.40f));
+        lampMaterial = MakeMaterial(new Color(0.07f, 0.08f, 0.09f));
+        treeMaterial = MakeMaterial(new Color(0.25f, 0.14f, 0.07f));
+        leafMaterial = MakeMaterial(new Color(0.08f, 0.28f, 0.10f));
+        lineMaterial = MakeMaterial(new Color(0.95f, 0.85f, 0.50f));
+        barrierMaterial = MakeMaterial(new Color(0.85f, 0.28f, 0.06f));
+        bulbMaterial = MakeMaterial(new Color(1f, 0.78f, 0.35f));
     }
 
-    GameObject CreatePart(
-        PrimitiveType type,
-        string partName,
-        Vector3 position,
-        Vector3 scale,
-        Material material,
+    GameObject CreatePart(PrimitiveType type, string partName,
+        Vector3 position, Vector3 scale, Material material,
         bool keepCollider = false)
     {
         GameObject part = GameObject.CreatePrimitive(type);
@@ -63,130 +58,125 @@ public class WorldEnvironmentBuilder : MonoBehaviour
         part.transform.position = position;
         part.transform.localScale = scale;
 
-        Renderer renderer = part.GetComponent<Renderer>();
-        if (renderer != null && material != null)
-            renderer.material = material;
+        Renderer r = part.GetComponent<Renderer>();
+        if (r != null && material != null) r.material = material;
 
         if (!keepCollider)
         {
-            Collider collider = part.GetComponent<Collider>();
-            if (collider != null)
-                Destroy(collider);
+            Collider c = part.GetComponent<Collider>();
+            if (c != null) Destroy(c);
         }
 
         return part;
+    }
+
+    bool IsBuildingNearby(Vector3 center, float radius)
+    {
+        Collider[] hits = Physics.OverlapSphere(center, radius);
+
+        foreach (Collider hit in hits)
+        {
+            if (hit != null && hit.name == "City Building")
+                return true;
+        }
+
+        return false;
     }
 
     void CreateStreetLights()
     {
         for (int z = -45; z <= 45; z += 15)
         {
-            CreateLamp(new Vector3(-6f, 0f, z));
-            CreateLamp(new Vector3(6f, 0f, z));
+            if (Mathf.Abs(z) < 7) continue;
+
+            CreateLamp(new Vector3(-7.2f, 0f, z));
+            CreateLamp(new Vector3(7.2f, 0f, z));
         }
     }
 
-    void CreateLamp(Vector3 position)
+    void CreateLamp(Vector3 p)
     {
-        CreatePart(
-            PrimitiveType.Cylinder,
-            "Street Light Pole",
-            position + new Vector3(0f, 3f, 0f),
-            new Vector3(0.12f, 3f, 0.12f),
-            lampMaterial
-        );
+        CreatePart(PrimitiveType.Cylinder, "Street Light Pole",
+            p + new Vector3(0f, 2.8f, 0f),
+            new Vector3(0.12f, 2.8f, 0.12f), lampMaterial);
 
-        CreatePart(
-            PrimitiveType.Cube,
-            "Street Light Arm",
-            position + new Vector3(0.65f, 5.8f, 0f),
-            new Vector3(1.4f, 0.10f, 0.12f),
-            lampMaterial
-        );
+        CreatePart(PrimitiveType.Cube, "Street Light Arm",
+            p + new Vector3(0.55f, 5.45f, 0f),
+            new Vector3(1.1f, 0.10f, 0.12f), lampMaterial);
 
-        CreatePart(
-            PrimitiveType.Sphere,
-            "Street Light Bulb",
-            position + new Vector3(1.25f, 5.7f, 0f),
-            new Vector3(0.30f, 0.20f, 0.30f),
-            bulbMaterial
-        );
+        CreatePart(PrimitiveType.Sphere, "Street Light Bulb",
+            p + new Vector3(1.05f, 5.35f, 0f),
+            new Vector3(0.28f, 0.18f, 0.28f), bulbMaterial);
     }
 
     void CreateRoadMarkings()
     {
         for (int z = -48; z <= 48; z += 8)
         {
-            CreatePart(
-                PrimitiveType.Cube,
-                "Road Center Marking",
-                new Vector3(0f, 0.14f, z),
-                new Vector3(0.22f, 0.025f, 3.5f),
-                lineMaterial
-            );
+            CreatePart(PrimitiveType.Cube, "Road Center Marking",
+                new Vector3(0f, 0.135f, z),
+                new Vector3(0.18f, 0.02f, 3.2f), lineMaterial);
         }
 
         for (int x = -45; x <= 45; x += 8)
         {
-            CreatePart(
-                PrimitiveType.Cube,
-                "Cross Road Marking",
-                new Vector3(x, 0.14f, 0f),
-                new Vector3(3.5f, 0.025f, 0.22f),
-                lineMaterial
-            );
+            CreatePart(PrimitiveType.Cube, "Cross Road Marking",
+                new Vector3(x, 0.135f, 0f),
+                new Vector3(3.2f, 0.02f, 0.18f), lineMaterial);
+        }
+
+        // Pedestrian crossing stripes.
+        for (int i = -4; i <= 4; i++)
+        {
+            CreatePart(PrimitiveType.Cube, "Pedestrian Crossing",
+                new Vector3(i * 0.85f, 0.145f, 5.1f),
+                new Vector3(0.48f, 0.025f, 1.2f), lineMaterial);
+
+            CreatePart(PrimitiveType.Cube, "Pedestrian Crossing",
+                new Vector3(i * 0.85f, 0.145f, -5.1f),
+                new Vector3(0.48f, 0.025f, 1.2f), lineMaterial);
         }
     }
 
     void CreateTrees()
     {
-        for (int z = -40; z <= 40; z += 12)
+        for (int z = -40; z <= 40; z += 20)
         {
-            CreateTree(new Vector3(-10f, 0f, z));
-            CreateTree(new Vector3(10f, 0f, z));
+            CreateTreeIfClear(new Vector3(-7.6f, 0f, z));
+            CreateTreeIfClear(new Vector3(7.6f, 0f, z));
         }
     }
 
-    void CreateTree(Vector3 position)
+    void CreateTreeIfClear(Vector3 p)
     {
-        CreatePart(
-            PrimitiveType.Cylinder,
-            "Tree Trunk",
-            position + new Vector3(0f, 1.3f, 0f),
-            new Vector3(0.35f, 1.3f, 0.35f),
-            treeMaterial
-        );
+        if (Mathf.Abs(p.z) < 7f) return;
+        if (IsBuildingNearby(p + Vector3.up * 2f, 1.3f)) return;
 
-        CreatePart(
-            PrimitiveType.Sphere,
-            "Tree Leaves",
-            position + new Vector3(0f, 3.1f, 0f),
-            new Vector3(2.2f, 2.5f, 2.2f),
-            leafMaterial
-        );
+        CreatePart(PrimitiveType.Cylinder, "Tree Trunk",
+            p + new Vector3(0f, 1.15f, 0f),
+            new Vector3(0.28f, 1.15f, 0.28f), treeMaterial);
+
+        CreatePart(PrimitiveType.Sphere, "Tree Leaves",
+            p + new Vector3(0f, 2.9f, 0f),
+            new Vector3(1.8f, 2.1f, 1.8f), leafMaterial);
     }
 
     void CreateRoadsideDetails()
     {
+        // Short barrier sections only on safe sidewalk positions.
         for (int z = -35; z <= 35; z += 14)
         {
-            CreatePart(
-                PrimitiveType.Cube,
-                "Roadside Barrier",
-                new Vector3(-11.5f, 0.45f, z),
-                new Vector3(0.35f, 0.9f, 5f),
-                barrierMaterial,
-                true
-            );
-
-            CreatePart(
-                PrimitiveType.Cube,
-                "Roadside Barrier",
-                new Vector3(11.5f, 0.45f, z),
-                new Vector3(0.35f, 0.9f, 5f),
-                barrierMaterial,
-                true
-            );
+            CreateBarrierIfClear(new Vector3(-7.8f, 0f, z));
+            CreateBarrierIfClear(new Vector3(7.8f, 0f, z));
         }
+    }
+
+    void CreateBarrierIfClear(Vector3 p)
+    {
+        if (IsBuildingNearby(p + Vector3.up, 0.8f)) return;
+
+        CreatePart(PrimitiveType.Cube, "Roadside Barrier",
+            p + new Vector3(0f, 0.38f, 0f),
+            new Vector3(0.25f, 0.76f, 3.5f), barrierMaterial);
     }
 }
