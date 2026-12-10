@@ -7,7 +7,6 @@ public class DamagePopup : MonoBehaviour
     public float lifeTime = 1f;
 
     private TextMesh textMesh;
-    private Color popupColor = Color.yellow;
 
     public static void Show(Vector3 position, float damage)
     {
@@ -16,7 +15,6 @@ public class DamagePopup : MonoBehaviour
         popup.transform.position = position;
 
         DamagePopup script = popup.AddComponent<DamagePopup>();
-
         script.Setup(damage);
     }
 
@@ -29,7 +27,7 @@ public class DamagePopup : MonoBehaviour
         textMesh.characterSize = 0.08f;
         textMesh.anchor = TextAnchor.MiddleCenter;
         textMesh.alignment = TextAlignment.Center;
-        textMesh.color = popupColor;
+        textMesh.color = Color.yellow;
 
         StartCoroutine(AnimatePopup());
     }
@@ -46,12 +44,9 @@ public class DamagePopup : MonoBehaviour
                 Vector3.up * moveSpeed * Time.deltaTime;
 
             if (Camera.main != null)
-            {
-                transform.forward =
-                    Camera.main.transform.forward;
-            }
+                transform.forward = Camera.main.transform.forward;
 
-            float alpha = 1f - (timer / lifeTime);
+            float alpha = Mathf.Clamp01(1f - timer / lifeTime);
 
             textMesh.color = new Color(
                 1f, 0.8f, 0f, alpha
