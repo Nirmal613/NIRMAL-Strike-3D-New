@@ -1,38 +1,50 @@
+
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
 public class MobileActionButtons : MonoBehaviour
 {
     public MobilePlayerController playerController;
+    public PlayerMovement playerMovement;
+
     public float crouchHeight = 1f;
     public float normalHeight = 2f;
 
     private CharacterController controller;
     private bool crouching;
 
-    void Start()
+    void Awake()
     {
         controller = GetComponent<CharacterController>();
 
         if (playerController == null)
             playerController = GetComponent<MobilePlayerController>();
+
+        if (playerMovement == null)
+            playerMovement = GetComponent<PlayerMovement>();
     }
 
     public void Jump()
     {
-        if (playerController != null)
+        if (playerMovement != null)
+            playerMovement.Jump();
+        else if (playerController != null)
             playerController.Jump();
     }
 
     public void StartSprint()
     {
-        if (playerController != null)
+        if (playerMovement != null)
+            playerMovement.StartSprint();
+        else if (playerController != null)
             playerController.StartSprint();
     }
 
     public void StopSprint()
     {
-        if (playerController != null)
+        if (playerMovement != null)
+            playerMovement.StopSprint();
+        else if (playerController != null)
             playerController.StopSprint();
     }
 
@@ -43,7 +55,7 @@ public class MobileActionButtons : MonoBehaviour
         crouching = true;
         controller.height = crouchHeight;
         controller.center = new Vector3(
-            0, crouchHeight / 2f, 0
+            0f, crouchHeight * 0.5f, 0f
         );
     }
 
@@ -54,7 +66,7 @@ public class MobileActionButtons : MonoBehaviour
         crouching = false;
         controller.height = normalHeight;
         controller.center = new Vector3(
-            0, normalHeight / 2f, 0
+            0f, normalHeight * 0.5f, 0f
         );
     }
 }
