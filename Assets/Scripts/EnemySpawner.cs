@@ -42,10 +42,7 @@ public class EnemySpawner : MonoBehaviour
 
         for (int i = 0; i < enemyCount; i++)
         {
-            Vector3 position;
-
-            if (TryGetSpawnPosition(out position))
-                SpawnEnemy(position);
+            SpawnEnemy();
         }
     }
 
@@ -94,9 +91,28 @@ public class EnemySpawner : MonoBehaviour
         return false;
     }
 
-    // IMPORTANT: Public method for EnemyWaveManager
+    // No-argument method for EnemyWaveManager
+    public void SpawnEnemy()
+    {
+        if (isDuplicate) return;
+
+        if (GameManager.Instance != null &&
+            GameManager.Instance.gameEnded)
+            return;
+
+        FindPlayer();
+
+        Vector3 position;
+
+        if (TryGetSpawnPosition(out position))
+            SpawnEnemy(position);
+    }
+
+    // Method that spawns enemy at a specific position
     public void SpawnEnemy(Vector3 position)
     {
+        if (isDuplicate) return;
+
         if (GameManager.Instance != null &&
             GameManager.Instance.gameEnded)
             return;
@@ -106,6 +122,7 @@ public class EnemySpawner : MonoBehaviour
         );
 
         enemy.name = "Enemy Soldier " + nextEnemyId++;
+
         enemy.transform.position = position;
         enemy.transform.localScale = Vector3.one;
 
@@ -143,12 +160,7 @@ public class EnemySpawner : MonoBehaviour
             GameManager.Instance.gameEnded)
             yield break;
 
-        FindPlayer();
-
-        Vector3 position;
-
-        if (TryGetSpawnPosition(out position))
-            SpawnEnemy(position);
+        SpawnEnemy();
     }
 
     void OnDestroy()
