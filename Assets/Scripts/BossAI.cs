@@ -2,18 +2,31 @@ using UnityEngine;
 
 public class BossAI : MonoBehaviour
 {
-    public float moveSpeed = 3f;
+    public float moveSpeed = 2.8f;
     public float attackDistance = 3f;
     public float attackDamage = 25f;
     public float attackCooldown = 2f;
+    public float rotationSpeed = 5f;
 
     private Transform player;
     private float nextAttackTime;
+    private BossHealth bossHealth;
 
     void Start()
     {
-        GameObject target =
-            GameObject.FindGameObjectWithTag("Player");
+        bossHealth = GetComponent<BossHealth>();
+        FindPlayer();
+    }
+
+    void FindPlayer()
+    {
+        if (PlayerHealth.Instance != null)
+        {
+            player = PlayerHealth.Instance.transform;
+            return;
+        }
+
+        GameObject target = GameObject.FindGameObjectWithTag("Player");
 
         if (target != null)
             player = target.transform;
@@ -21,21 +34,33 @@ public class BossAI : MonoBehaviour
 
     void Update()
     {
-        if (player == null) return;
+        if (bossHealth != null && bossHealth.isDead)
+            return;
 
-        float distance = Vector3.Distance(
-            transform.position,
-            player.position
-        );
+        if (player == null)
+        {
+            FindPlayer();
+            return;
+        }
 
-        Vector3 direction =
-            player.position - transform.position;
+        if (PlayerHealth.Instance != null &&
+            PlayerHealth.Instance.IsDead)
+            return;
 
-        direction.y = 0;
+        Vector3 direction = player.position - transform.position;
+        direction.y = 0f;
+
+        float distance = direction.magnitude;
 
         if (direction.sqrMagnitude > 0.01f)
         {
-            transform.rotation = Quaternion.LookRotation(direction);
+            Quaternion targetRotation = Quaternion.LookRotation(direction);
+
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                targetRotation,
+                rotationSpeed * Time.deltaTime
+            );
         }
 
         if (distance > attackDistance)
@@ -55,12 +80,7 @@ public class BossAI : MonoBehaviour
 
     void AttackPlayer()
     {
-        if (player == null) return;
-
-        player.gameObject.SendMessage(
-            "TakeDamage",
-            attackDamage,
-            SendMessageOptions.DontRequireReceiver
-        );
+        if (PlayerHealth.Instance != null)
+            PlayerHealth.Instance.TakeDamage(attackDamage);
     }
 }
