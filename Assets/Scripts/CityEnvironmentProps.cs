@@ -1,17 +1,15 @@
+
 using UnityEngine;
 
 public class CityEnvironmentProps : MonoBehaviour
 {
-    Material shopWall, signMaterial, metal, red, yellow, green, wood;
+    Material wall, sign, metal, wood, red, yellow, green;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Initialize()
     {
-        if (FindObjectOfType<CityEnvironmentProps>() != null)
-            return;
-
-        new GameObject("NIRMAL City Props")
-            .AddComponent<CityEnvironmentProps>();
+        if (FindObjectOfType<CityEnvironmentProps>() != null) return;
+        new GameObject("NIRMAL City Props").AddComponent<CityEnvironmentProps>();
     }
 
     void Start()
@@ -19,7 +17,6 @@ public class CityEnvironmentProps : MonoBehaviour
         CreateMaterials();
         CreateShops();
         CreateTrafficSignals();
-        CreateBusStops();
         CreateBenches();
         CreateDustbins();
     }
@@ -37,17 +34,18 @@ public class CityEnvironmentProps : MonoBehaviour
 
     void CreateMaterials()
     {
-        shopWall = MakeMaterial(new Color(0.65f, 0.57f, 0.42f));
-        signMaterial = MakeMaterial(new Color(0.05f, 0.16f, 0.28f));
-        metal = MakeMaterial(new Color(0.12f, 0.13f, 0.15f));
-        red = MakeMaterial(Color.red);
+        wall = MakeMaterial(new Color(0.58f, 0.48f, 0.34f));
+        sign = MakeMaterial(new Color(0.04f, 0.12f, 0.22f));
+        metal = MakeMaterial(new Color(0.10f, 0.12f, 0.14f));
+        wood = MakeMaterial(new Color(0.30f, 0.16f, 0.08f));
+        red = MakeMaterial(new Color(0.75f, 0.08f, 0.05f));
         yellow = MakeMaterial(Color.yellow);
-        green = MakeMaterial(Color.green);
-        wood = MakeMaterial(new Color(0.35f, 0.20f, 0.10f));
+        green = MakeMaterial(new Color(0.05f, 0.55f, 0.12f));
     }
 
     GameObject Part(string name, PrimitiveType type,
-        Vector3 position, Vector3 scale, Material material)
+        Vector3 position, Vector3 scale, Material material,
+        bool keepCollider = false)
     {
         GameObject obj = GameObject.CreatePrimitive(type);
         obj.name = name;
@@ -55,100 +53,116 @@ public class CityEnvironmentProps : MonoBehaviour
         obj.transform.localScale = scale;
 
         Renderer r = obj.GetComponent<Renderer>();
-        if (r != null && material != null)
-            r.material = material;
+        if (r != null && material != null) r.material = material;
+
+        if (!keepCollider)
+        {
+            Collider c = obj.GetComponent<Collider>();
+            if (c != null) Destroy(c);
+        }
 
         return obj;
     }
 
+    bool IsBuildingAreaBlocked(Vector3 center, Vector3 halfExtents)
+    {
+        Collider[] hits = Physics.OverlapBox(
+            center, halfExtents, Quaternion.identity);
+
+        foreach (Collider hit in hits)
+        {
+            if (hit == null) continue;
+
+            if (hit.name == "City Building" ||
+                hit.transform.root.name == "City Building")
+                return true;
+        }
+
+        return false;
+    }
+
     void CreateShops()
     {
-        for (int z = -30; z <= 30; z += 20)
+        // Compact kiosks fit beside the main road.
+        for (int side = -1; side <= 1; side += 2)
         {
-            CreateShop(new Vector3(-17f, 0f, z), "City Shop");
-            CreateShop(new Vector3(17f, 0f, z), "Market Shop");
+            for (int z = -30; z <= 30; z += 20)
+            {
+                Vector3 p = new Vector3(side * 6.8f, 0f, z);
+
+                if (IsBuildingAreaBlocked(
+                    p + Vector3.up * 1.5f,
+                    new Vector3(0.85f, 1.5f, 1.1f)))
+                    continue;
+
+                CreateShop(p, side < 0 ? "City Market" : "Street Store");
+            }
         }
     }
 
     void CreateShop(Vector3 p, string shopName)
     {
         Part(shopName, PrimitiveType.Cube,
-            p + new Vector3(0f, 2f, 0f),
-            new Vector3(6f, 4f, 5f), shopWall);
+            p + Vector3.up * 1.45f,
+            new Vector3(1.7f, 2.9f, 2.2f), wall, true);
 
         Part("Shop Signboard", PrimitiveType.Cube,
-            p + new Vector3(0f, 3.65f, -2.58f),
-            new Vector3(5.2f, 0.75f, 0.15f), signMaterial);
+            p + new Vector3(0f, 2.75f, -1.13f),
+            new Vector3(1.65f, 0.45f, 0.10f), sign);
 
         Part("Shop Door", PrimitiveType.Cube,
-            p + new Vector3(0f, 1.1f, -2.58f),
-            new Vector3(1.2f, 2.2f, 0.12f), wood);
+            p + new Vector3(0f, 0.95f, -1.13f),
+            new Vector3(0.65f, 1.9f, 0.08f), wood);
 
         Part("Shop Awning", PrimitiveType.Cube,
-            p + new Vector3(0f, 3.05f, -3.1f),
-            new Vector3(6.3f, 0.25f, 1.2f), red);
+            p + new Vector3(0f, 2.35f, -1.35f),
+            new Vector3(1.95f, 0.14f, 0.65f), red);
     }
 
     void CreateTrafficSignals()
     {
-        CreateSignal(new Vector3(-7f, 0f, -7f));
-        CreateSignal(new Vector3(7f, 0f, 7f));
+        CreateSignal(new Vector3(-5.3f, 0f, -5.3f));
+        CreateSignal(new Vector3(5.3f, 0f, 5.3f));
     }
 
     void CreateSignal(Vector3 p)
     {
         Part("Traffic Signal Pole", PrimitiveType.Cylinder,
-            p + new Vector3(0f, 2f, 0f),
-            new Vector3(0.12f, 2f, 0.12f), metal);
+            p + new Vector3(0f, 1.8f, 0f),
+            new Vector3(0.10f, 1.8f, 0.10f), metal);
 
         Part("Traffic Signal Box", PrimitiveType.Cube,
-            p + new Vector3(0f, 4.1f, 0f),
-            new Vector3(0.7f, 1.8f, 0.45f), metal);
+            p + new Vector3(0f, 3.7f, 0f),
+            new Vector3(0.55f, 1.35f, 0.35f), metal);
 
         Part("Red Signal", PrimitiveType.Sphere,
-            p + new Vector3(0f, 4.65f, -0.25f),
-            Vector3.one * 0.32f, red);
+            p + new Vector3(0f, 4.1f, -0.20f),
+            Vector3.one * 0.22f, red);
 
         Part("Yellow Signal", PrimitiveType.Sphere,
-            p + new Vector3(0f, 4.1f, -0.25f),
-            Vector3.one * 0.32f, yellow);
+            p + new Vector3(0f, 3.7f, -0.20f),
+            Vector3.one * 0.22f, yellow);
 
         Part("Green Signal", PrimitiveType.Sphere,
-            p + new Vector3(0f, 3.55f, -0.25f),
-            Vector3.one * 0.32f, green);
-    }
-
-    void CreateBusStops()
-    {
-        CreateBusStop(new Vector3(-19f, 0f, 12f));
-        CreateBusStop(new Vector3(19f, 0f, -12f));
-    }
-
-    void CreateBusStop(Vector3 p)
-    {
-        Part("Bus Stop Roof", PrimitiveType.Cube,
-            p + new Vector3(0f, 3f, 0f),
-            new Vector3(5f, 0.25f, 2.5f), metal);
-
-        Part("Bus Stop Back Wall", PrimitiveType.Cube,
-            p + new Vector3(0f, 1.5f, 1.1f),
-            new Vector3(5f, 3f, 0.15f), signMaterial);
-
-        Part("Bus Stop Bench", PrimitiveType.Cube,
-            p + new Vector3(0f, 0.7f, -0.4f),
-            new Vector3(3.5f, 0.2f, 0.7f), wood);
-
-        Part("Bus Stop Sign", PrimitiveType.Cube,
-            p + new Vector3(2.6f, 3.3f, 0f),
-            new Vector3(0.5f, 1f, 0.15f), green);
+            p + new Vector3(0f, 3.3f, -0.20f),
+            Vector3.one * 0.22f, green);
     }
 
     void CreateBenches()
     {
-        for (int z = -25; z <= 25; z += 25)
+        for (int side = -1; side <= 1; side += 2)
         {
-            CreateBench(new Vector3(-12f, 0f, z));
-            CreateBench(new Vector3(12f, 0f, z));
+            for (int z = -35; z <= 35; z += 35)
+            {
+                Vector3 p = new Vector3(side * 7.4f, 0f, z);
+
+                if (IsBuildingAreaBlocked(
+                    p + Vector3.up * 0.7f,
+                    new Vector3(1.3f, 0.7f, 0.5f)))
+                    continue;
+
+                CreateBench(p);
+            }
         }
     }
 
@@ -156,37 +170,41 @@ public class CityEnvironmentProps : MonoBehaviour
     {
         Part("Park Bench Seat", PrimitiveType.Cube,
             p + new Vector3(0f, 0.65f, 0f),
-            new Vector3(2.5f, 0.2f, 0.7f), wood);
+            new Vector3(1.8f, 0.18f, 0.55f), wood);
 
         Part("Park Bench Back", PrimitiveType.Cube,
-            p + new Vector3(0f, 1.15f, 0.3f),
-            new Vector3(2.5f, 0.9f, 0.15f), wood);
+            p + new Vector3(0f, 1.05f, 0.22f),
+            new Vector3(1.8f, 0.75f, 0.12f), wood);
 
         for (int x = -1; x <= 1; x += 2)
         {
             Part("Bench Leg", PrimitiveType.Cube,
-                p + new Vector3(x * 0.9f, 0.3f, 0f),
-                new Vector3(0.15f, 0.7f, 0.15f), metal);
+                p + new Vector3(x * 0.65f, 0.30f, 0f),
+                new Vector3(0.12f, 0.60f, 0.12f), metal);
         }
     }
 
     void CreateDustbins()
     {
-        for (int z = -30; z <= 30; z += 20)
+        for (int side = -1; side <= 1; side += 2)
         {
-            CreateDustbin(new Vector3(-13f, 0f, z));
-            CreateDustbin(new Vector3(13f, 0f, z));
+            for (int z = -25; z <= 25; z += 25)
+            {
+                Vector3 p = new Vector3(side * 7.8f, 0f, z);
+
+                if (IsBuildingAreaBlocked(
+                    p + Vector3.up * 0.7f,
+                    new Vector3(0.4f, 0.7f, 0.4f)))
+                    continue;
+
+                Part("City Dustbin", PrimitiveType.Cylinder,
+                    p + Vector3.up * 0.6f,
+                    new Vector3(0.55f, 0.6f, 0.55f), green);
+
+                Part("Dustbin Lid", PrimitiveType.Cylinder,
+                    p + Vector3.up * 1.22f,
+                    new Vector3(0.60f, 0.06f, 0.60f), metal);
+            }
         }
-    }
-
-    void CreateDustbin(Vector3 p)
-    {
-        Part("City Dustbin", PrimitiveType.Cylinder,
-            p + new Vector3(0f, 0.65f, 0f),
-            new Vector3(0.65f, 0.65f, 0.65f), green);
-
-        Part("Dustbin Lid", PrimitiveType.Cylinder,
-            p + new Vector3(0f, 1.32f, 0f),
-            new Vector3(0.72f, 0.08f, 0.72f), metal);
     }
 }
