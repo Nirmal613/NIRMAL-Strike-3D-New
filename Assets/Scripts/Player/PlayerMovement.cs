@@ -6,7 +6,9 @@ public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 5f;
+    public float sprintSpeed = 8f;
     public float gravity = -20f;
+    public float jumpHeight = 1.5f;
 
     [Header("Camera")]
     public Transform playerCamera;
@@ -23,10 +25,12 @@ public class PlayerMovement : MonoBehaviour
 
     private int moveFinger = -1;
     private int lookFinger = -1;
-
     private Vector2 moveStart;
     private Vector2 moveInput;
     private Vector2 lookInput;
+
+    private bool sprinting;
+    private bool jumpRequested;
 
     void Start()
     {
@@ -38,6 +42,10 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
+        if (GameManager.Instance != null &&
+            GameManager.Instance.gameEnded)
+            return;
+
         lookInput = Vector2.zero;
         HandleTouchInput();
 
@@ -48,24 +56,37 @@ public class PlayerMovement : MonoBehaviour
         horizontal = Input.GetAxisRaw("Horizontal");
         vertical = Input.GetAxisRaw("Vertical");
 
-        if (Input.GetMouseButton(0))
+        if (Input.GetMouseButton(1))
         {
             lookInput = new Vector2(
                 Input.GetAxis("Mouse X") * 10f,
                 Input.GetAxis("Mouse Y") * 10f
             );
         }
+
+        if (Input.GetKey(KeyCode.LeftShift))
+            sprinting = true;
+        else
+            sprinting = false;
+
+        if (Input.GetKeyDown(KeyCode.Space))
+            Jump();
 #endif
 
         Vector3 move =
             transform.right * horizontal +
             transform.forward * vertical;
 
-        controller.Move(move * moveSpeed * Time.deltaTime);
+        float speed = sprinting ? sprintSpeed : moveSpeed;
+        controller.Move(move * speed * Time.deltaTime);
 
-        if (controller.isGrounded && velocity.y < 0)
+        if (controller.isGrounded && velocity.y < 0f)
             velocity.y = -2f;
 
+        if (jumpRequested && controller.isGrounded)
+            velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+
+        jumpRequested = false;
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
 
@@ -98,16 +119,13 @@ public class PlayerMovement : MonoBehaviour
             if (touch.fingerId == moveFinger)
             {
                 Vector2 delta = touch.position - moveStart;
-
                 moveInput = Vector2.ClampMagnitude(
-                    delta / joystickRadius, 1f
+                    delta / Mathf.Max(1f, joystickRadius), 1f
                 );
 
                 if (touch.phase == TouchPhase.Ended ||
                     touch.phase == TouchPhase.Canceled)
-                {
                     moveFinger = -1;
-                }
             }
 
             if (touch.fingerId == lookFinger)
@@ -117,9 +135,7 @@ public class PlayerMovement : MonoBehaviour
 
                 if (touch.phase == TouchPhase.Ended ||
                     touch.phase == TouchPhase.Canceled)
-                {
                     lookFinger = -1;
-                }
             }
         }
     }
@@ -134,14 +150,26 @@ public class PlayerMovement : MonoBehaviour
         );
 
         cameraPitch -= lookInput.y * lookSensitivity;
-
         cameraPitch = Mathf.Clamp(
-            cameraPitch,
-            -maxLookAngle,
-            maxLookAngle
+            cameraPitch, -maxLookAngle, maxLookAngle
         );
 
         playerCamera.localRotation =
             Quaternion.Euler(cameraPitch, 0f, 0f);
+    }
+
+    public void Jump()
+    {
+        jumpRequested = true;
+    }
+
+    public void StartSprint()
+    {
+        sprinting = true;
+    }
+
+    public void StopSprint()
+    {
+        sprinting = false;
     }
 }
