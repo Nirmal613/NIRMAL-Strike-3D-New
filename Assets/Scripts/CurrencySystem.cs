@@ -4,7 +4,9 @@ public class CurrencySystem : MonoBehaviour
 {
     public static CurrencySystem Instance;
 
-    public int coins = 0;
+    public int coins;
+
+    const string COIN_KEY = "NS3D_COINS";
 
     void Awake()
     {
@@ -16,15 +18,19 @@ public class CurrencySystem : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
         LoadCoins();
     }
 
     public void AddCoins(int amount)
     {
-        if (amount <= 0) return;
+        if (amount <= 0)
+            return;
 
         coins += amount;
         SaveCoins();
+
+        Debug.Log("COINS ADDED: " + amount);
     }
 
     public bool SpendCoins(int amount)
@@ -38,14 +44,31 @@ public class CurrencySystem : MonoBehaviour
         return true;
     }
 
-    void SaveCoins()
+    public int GetCoins()
     {
-        PlayerPrefs.SetInt("NS3D_COINS", coins);
+        return coins;
+    }
+
+    public void SaveCoins()
+    {
+        PlayerPrefs.SetInt(COIN_KEY, coins);
         PlayerPrefs.Save();
     }
 
-    void LoadCoins()
+    public void LoadCoins()
     {
-        coins = PlayerPrefs.GetInt("NS3D_COINS", 0);
+        coins = PlayerPrefs.GetInt(COIN_KEY, 0);
+    }
+
+    public void ResetCoins()
+    {
+        coins = 0;
+        SaveCoins();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }
