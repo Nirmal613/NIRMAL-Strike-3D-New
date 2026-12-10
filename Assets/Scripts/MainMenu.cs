@@ -4,10 +4,10 @@ using UnityEngine;
 public class MainMenu : MonoBehaviour
 {
     private bool menuOpen = true;
-    private bool settingsOpen = false;
-    private bool missionSelectOpen = false;
+    private bool settingsOpen;
+    private bool missionSelectOpen;
 
-    private int selectedMission = 0;
+    private int selectedMission;
     private Vector2 scrollPosition;
 
     private GUIStyle titleStyle;
@@ -23,20 +23,47 @@ public class MainMenu : MonoBehaviour
             selectedMission = MissionManager.Instance.currentMission;
     }
 
+    void SetupStyles()
+    {
+        if (titleStyle != null)
+            return;
+
+        titleStyle = new GUIStyle(GUI.skin.label);
+        titleStyle.fontSize = Mathf.Clamp(Screen.height / 22, 24, 42);
+        titleStyle.fontStyle = FontStyle.Bold;
+        titleStyle.alignment = TextAnchor.MiddleCenter;
+        titleStyle.normal.textColor = Color.yellow;
+
+        headingStyle = new GUIStyle(GUI.skin.label);
+        headingStyle.fontSize = 22;
+        headingStyle.fontStyle = FontStyle.Bold;
+        headingStyle.alignment = TextAnchor.MiddleCenter;
+        headingStyle.normal.textColor = Color.white;
+
+        infoStyle = new GUIStyle(GUI.skin.label);
+        infoStyle.fontSize = 16;
+        infoStyle.alignment = TextAnchor.MiddleCenter;
+        infoStyle.normal.textColor = Color.white;
+
+        buttonStyle = new GUIStyle(GUI.skin.button);
+        buttonStyle.fontSize = 19;
+        buttonStyle.fontStyle = FontStyle.Bold;
+    }
+
     void OnGUI()
     {
         if (!menuOpen)
             return;
 
+        SetupStyles();
+
         float w = Screen.width;
         float h = Screen.height;
-
-        SetupStyles();
 
         GUI.Box(new Rect(0, 0, w, h), "");
 
         GUI.Label(
-            new Rect(10, h * 0.08f, w - 20, 65),
+            new Rect(10, h * 0.07f, w - 20, 65),
             "NIRMAL STRIKE 3D",
             titleStyle
         );
@@ -56,78 +83,31 @@ public class MainMenu : MonoBehaviour
         DrawMainMenu(w, h);
     }
 
-    void SetupStyles()
-    {
-        if (titleStyle != null)
-            return;
-
-        titleStyle = new GUIStyle(GUI.skin.label);
-        titleStyle.fontSize = 32;
-        titleStyle.fontStyle = FontStyle.Bold;
-        titleStyle.alignment = TextAnchor.MiddleCenter;
-        titleStyle.normal.textColor = Color.yellow;
-
-        headingStyle = new GUIStyle(GUI.skin.label);
-        headingStyle.fontSize = 23;
-        headingStyle.fontStyle = FontStyle.Bold;
-        headingStyle.alignment = TextAnchor.MiddleCenter;
-        headingStyle.normal.textColor = Color.white;
-
-        infoStyle = new GUIStyle(GUI.skin.label);
-        infoStyle.fontSize = 17;
-        infoStyle.alignment = TextAnchor.MiddleCenter;
-        infoStyle.normal.textColor = Color.white;
-
-        buttonStyle = new GUIStyle(GUI.skin.button);
-        buttonStyle.fontSize = 19;
-        buttonStyle.fontStyle = FontStyle.Bold;
-    }
-
     void DrawMainMenu(float w, float h)
     {
-        float buttonWidth = Mathf.Min(280f, w - 50f);
-        float buttonHeight = 55f;
-        float x = (w - buttonWidth) / 2f;
-        float startY = h * 0.34f;
+        float bw = Mathf.Min(280f, w - 50f);
+        float bh = 55f;
+        float x = (w - bw) / 2f;
+        float y = h * 0.32f;
 
-        if (GUI.Button(
-            new Rect(x, startY, buttonWidth, buttonHeight),
-            "PLAY",
-            buttonStyle))
-        {
+        if (GUI.Button(new Rect(x, y, bw, bh), "PLAY", buttonStyle))
             StartSelectedMission();
-        }
 
-        if (GUI.Button(
-            new Rect(x, startY + 75f, buttonWidth, buttonHeight),
-            "MISSIONS",
-            buttonStyle))
-        {
+        if (GUI.Button(new Rect(x, y + 70, bw, bh), "MISSIONS", buttonStyle))
             missionSelectOpen = true;
-        }
 
-        if (GUI.Button(
-            new Rect(x, startY + 150f, buttonWidth, buttonHeight),
-            "SETTINGS",
-            buttonStyle))
-        {
+        if (GUI.Button(new Rect(x, y + 140, bw, bh), "SETTINGS", buttonStyle))
             settingsOpen = true;
-        }
 
-        if (GUI.Button(
-            new Rect(x, startY + 225f, buttonWidth, buttonHeight),
-            "EXIT",
-            buttonStyle))
-        {
+        if (GUI.Button(new Rect(x, y + 210, bw, bh), "EXIT", buttonStyle))
             Application.Quit();
-        }
 
         MissionManager manager = MissionManager.Instance;
 
         if (manager != null)
         {
             GUI.Label(
-                new Rect(10, h - 65, w - 20, 35),
+                new Rect(10, h - 55, w - 20, 30),
                 "UNLOCKED MISSIONS: " +
                 manager.unlockedMission + "/" +
                 manager.missions.Length,
@@ -138,29 +118,127 @@ public class MainMenu : MonoBehaviour
 
     void DrawSettings(float w, float h)
     {
+        GameSettings s = GameSettings.Instance;
+
         GUI.Box(
-            new Rect(w / 2 - 150, h / 2 - 130, 300, 260),
-            "SETTINGS"
+            new Rect(10, 100, w - 20, h - 120),
+            "GAME SETTINGS"
         );
 
-        GUI.Label(
-            new Rect(w / 2 - 120, h / 2 - 65, 240, 35),
-            "NIRMAL STRIKE 3D",
-            headingStyle
+        if (s == null)
+        {
+            GUI.Label(
+                new Rect(20, 150, w - 40, 40),
+                "SETTINGS SYSTEM NOT FOUND",
+                headingStyle
+            );
+            return;
+        }
+
+        float x = 30;
+        float width = w - 60;
+        float y = 145;
+
+        GUI.Label(new Rect(x, y, width, 30), "MUSIC", infoStyle);
+        y += 30;
+
+        s.musicVolume = GUI.HorizontalSlider(
+            new Rect(x + 20, y, width - 40, 25),
+            s.musicVolume, 0f, 1f
         );
 
-        GUI.Label(
-            new Rect(w / 2 - 120, h / 2 - 25, 240, 35),
-            "Version 1.0",
-            infoStyle
+        y += 35;
+
+        s.musicEnabled = GUI.Toggle(
+            new Rect(x + 20, y, width - 40, 30),
+            s.musicEnabled, "Music Enabled"
         );
+
+        y += 40;
+
+        GUI.Label(new Rect(x, y, width, 30), "SOUND EFFECTS", infoStyle);
+        y += 30;
+
+        s.soundVolume = GUI.HorizontalSlider(
+            new Rect(x + 20, y, width - 40, 25),
+            s.soundVolume, 0f, 1f
+        );
+
+        y += 35;
+
+        s.soundEnabled = GUI.Toggle(
+            new Rect(x + 20, y, width - 40, 30),
+            s.soundEnabled, "Sound Enabled"
+        );
+
+        y += 40;
+
+        GUI.Label(new Rect(x, y, width, 30), "AIM SENSITIVITY", infoStyle);
+        y += 30;
+
+        s.aimSensitivity = GUI.HorizontalSlider(
+            new Rect(x + 20, y, width - 40, 25),
+            s.aimSensitivity, 0.01f, 1f
+        );
+
+        y += 40;
+
+        GUI.Label(new Rect(x, y, width, 30), "GRAPHICS QUALITY", infoStyle);
+        y += 35;
+
+        string[] qualityNames = { "LOW", "MEDIUM", "HIGH" };
+
+        for (int i = 0; i < qualityNames.Length; i++)
+        {
+            float buttonWidth = (width - 20) / 3f;
+
+            if (GUI.Button(
+                new Rect(x + i * (buttonWidth + 10), y, buttonWidth, 45),
+                qualityNames[i]))
+            {
+                s.graphicsQuality = Mathf.Clamp(
+                    i, 0, Mathf.Max(0, QualitySettings.names.Length - 1)
+                );
+            }
+        }
+
+        y += 55;
+
+        s.vibrationEnabled = GUI.Toggle(
+            new Rect(x + 20, y, width - 40, 30),
+            s.vibrationEnabled, "Vibration Enabled"
+        );
+
+        y += 45;
 
         if (GUI.Button(
-            new Rect(w / 2 - 100, h / 2 + 55, 200, 55),
-            "BACK",
-            buttonStyle))
+            new Rect(x + 10, y, width / 2 - 15, 50),
+            "RESTORE DEFAULTS"))
         {
+            s.RestoreDefaults();
+        }
+
+        if (GUI.Button(
+            new Rect(x + width / 2 + 5, y, width / 2 - 15, 50),
+            "SAVE SETTINGS"))
+        {
+            s.ApplySettings();
+            s.SaveSettings();
+        }
+
+        if (GUI.Button(
+            new Rect(w / 2 - 100, h - 65, 200, 50),
+            "BACK"))
+        {
+            s.ApplySettings();
+            s.SaveSettings();
             settingsOpen = false;
+        }
+
+        if (GUI.changed)
+        {
+            s.ApplySettings();
+            s.SaveSettings();
         }
     }
 
@@ -168,126 +246,82 @@ public class MainMenu : MonoBehaviour
     {
         MissionManager manager = MissionManager.Instance;
 
-        if (manager == null ||
-            manager.missions == null ||
+        if (manager == null || manager.missions == null ||
             manager.missions.Length == 0)
         {
             GUI.Label(
-                new Rect(20, 120, w - 40, 50),
-                "MISSION MANAGER NOT FOUND!",
+                new Rect(10, 120, w - 20, 50),
+                "MISSION MANAGER NOT FOUND",
                 headingStyle
             );
-
             DrawBackButton(w, h);
             return;
         }
 
         selectedMission = Mathf.Clamp(
-            selectedMission,
-            0,
-            manager.missions.Length - 1
+            selectedMission, 0, manager.missions.Length - 1
         );
 
         GUI.Label(
-            new Rect(10, 65, w - 20, 45),
+            new Rect(10, 70, w - 20, 45),
             "SELECT YOUR MISSION",
             headingStyle
         );
 
-        GUI.Label(
-            new Rect(10, 105, w - 20, 30),
-            "TOTAL REWARDS: " + manager.totalRewards,
-            infoStyle
-        );
-
-        float listTop = 145f;
-        float bottomSpace = 180f;
-
-        float listHeight = Mathf.Max(
-            100f,
-            h - listTop - bottomSpace
-        );
-
-        float rowHeight = 90f;
+        float top = 125;
+        float listHeight = Mathf.Max(100, h - 260);
+        float rowHeight = 85;
 
         scrollPosition = GUI.BeginScrollView(
-            new Rect(15, listTop, w - 30, listHeight),
+            new Rect(15, top, w - 30, listHeight),
             scrollPosition,
-            new Rect(
-                0,
-                0,
-                w - 65,
-                manager.missions.Length * rowHeight
-            )
+            new Rect(0, 0, w - 65, manager.missions.Length * rowHeight)
         );
 
         for (int i = 0; i < manager.missions.Length; i++)
         {
-            MissionManager.Mission mission =
-                manager.missions[i];
-
+            MissionManager.Mission mission = manager.missions[i];
             bool unlocked = i < manager.unlockedMission;
-            bool isSelected = selectedMission == i;
-
-            string status = unlocked
-                ? (isSelected ? "SELECTED" : "UNLOCKED")
-                : "LOCKED";
-
-            string text =
-                "MISSION " + (i + 1) +
-                "\n" + mission.missionName +
-                "\nKILLS: " + mission.targetKills +
-                " | TIME: " + mission.timeLimit + "s" +
-                " | REWARD: " + mission.reward +
-                "\n" + status;
 
             GUI.enabled = unlocked;
 
+            string label =
+                "MISSION " + (i + 1) +
+                "\n" + mission.missionName +
+                "\nKILLS: " + mission.targetKills +
+                " | REWARD: " + mission.reward;
+
             if (GUI.Button(
-                new Rect(0, i * rowHeight, w - 70, 78),
-                text))
+                new Rect(0, i * rowHeight, w - 70, 75),
+                label))
             {
                 selectedMission = i;
             }
-
-            GUI.enabled = true;
         }
 
+        GUI.enabled = true;
         GUI.EndScrollView();
 
-        MissionManager.Mission selected =
-            manager.missions[selectedMission];
-
-        GUI.Label(
-            new Rect(10, h - 145, w - 20, 30),
-            "SELECTED: " + selected.missionName,
-            headingStyle
-        );
-
-        GUI.Label(
-            new Rect(10, h - 115, w - 20, 25),
-            "TARGET: " + selected.targetKills +
-            " KILLS | REWARD: " + selected.reward,
-            infoStyle
-        );
-
-        GUI.enabled =
-            selectedMission < manager.unlockedMission;
-
         if (GUI.Button(
-            new Rect(w / 2 - 110, h - 80, 220, 55),
-            "START MISSION",
-            buttonStyle))
+            new Rect(w / 2 - 110, h - 75, 220, 55),
+            "START MISSION"))
         {
             StartSelectedMission();
         }
 
-        GUI.enabled = true;
-
         if (GUI.Button(
-            new Rect(15, h - 80, 95, 55),
-            "BACK",
-            buttonStyle))
+            new Rect(15, h - 75, 90, 55),
+            "BACK"))
+        {
+            missionSelectOpen = false;
+        }
+    }
+
+    void DrawBackButton(float w, float h)
+    {
+        if (GUI.Button(
+            new Rect(w / 2 - 100, h - 80, 200, 50),
+            "BACK"))
         {
             missionSelectOpen = false;
         }
@@ -298,18 +332,11 @@ public class MainMenu : MonoBehaviour
         MissionManager manager = MissionManager.Instance;
 
         if (manager == null)
-        {
-            Debug.LogError("MISSION MANAGER NOT FOUND!");
             return;
-        }
 
         if (selectedMission >= manager.unlockedMission)
-        {
-            Debug.Log("MISSION LOCKED!");
             return;
-        }
 
-        // Load selected mission without reloading the scene.
         manager.LoadMission(selectedMission);
 
         if (GameManager.Instance != null)
@@ -320,25 +347,9 @@ public class MainMenu : MonoBehaviour
         }
 
         menuOpen = false;
-        missionSelectOpen = false;
         settingsOpen = false;
+        missionSelectOpen = false;
 
         Time.timeScale = 1f;
-
-        Debug.Log(
-            "GAME STARTED: " +
-            manager.CurrentMission.missionName
-        );
-    }
-
-    void DrawBackButton(float w, float h)
-    {
-        if (GUI.Button(
-            new Rect(w / 2 - 100, h - 90, 200, 55),
-            "BACK",
-            buttonStyle))
-        {
-            missionSelectOpen = false;
-        }
     }
 }
