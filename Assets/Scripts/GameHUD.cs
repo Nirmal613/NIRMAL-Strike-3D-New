@@ -7,11 +7,12 @@ public class GameHUD : MonoBehaviour
     private GunController gun;
     private WeaponManager weaponManager;
     private MobileActionButtons actions;
+    private ArmorSystem armor;
 
     private GUIStyle labelStyle;
-    private GUIStyle crosshairStyle;
+    private GUIStyle titleStyle;
+    private GUIStyle centerStyle;
 
-    private bool aiming;
     private bool crouching;
 
     void Start()
@@ -19,22 +20,30 @@ public class GameHUD : MonoBehaviour
         health = GetComponent<PlayerHealth>();
         gun = GetComponent<GunController>();
         actions = GetComponent<MobileActionButtons>();
+
         weaponManager = FindObjectOfType<WeaponManager>();
+        armor = ArmorSystem.Instance;
+
         CreateStyles();
     }
 
     void CreateStyles()
     {
         labelStyle = new GUIStyle(GUI.skin.label);
-        labelStyle.fontSize = 18;
+        labelStyle.fontSize = 17;
         labelStyle.fontStyle = FontStyle.Bold;
         labelStyle.normal.textColor = Color.white;
 
-        crosshairStyle = new GUIStyle(GUI.skin.label);
-        crosshairStyle.fontSize = 30;
-        crosshairStyle.fontStyle = FontStyle.Bold;
-        crosshairStyle.alignment = TextAnchor.MiddleCenter;
-        crosshairStyle.normal.textColor = Color.white;
+        titleStyle = new GUIStyle(GUI.skin.label);
+        titleStyle.fontSize = 19;
+        titleStyle.fontStyle = FontStyle.Bold;
+        titleStyle.normal.textColor = Color.yellow;
+
+        centerStyle = new GUIStyle(GUI.skin.label);
+        centerStyle.fontSize = 30;
+        centerStyle.fontStyle = FontStyle.Bold;
+        centerStyle.alignment = TextAnchor.MiddleCenter;
+        centerStyle.normal.textColor = Color.white;
     }
 
     void OnGUI()
@@ -49,52 +58,148 @@ public class GameHUD : MonoBehaviour
         float h = Screen.height;
         float scale = Mathf.Clamp(h / 800f, 0.75f, 1.3f);
 
-        GUI.skin.button.fontSize = Mathf.RoundToInt(16 * scale);
+        GUI.skin.button.fontSize =
+            Mathf.RoundToInt(16 * scale);
 
-        DrawStatus(scale);
+        DrawPlayerStatus(scale);
         DrawCrosshair(w, h);
         DrawWeaponButtons(h, scale);
         DrawCombatButtons(w, h, scale);
     }
 
-    void DrawStatus(float scale)
+    void DrawPlayerStatus(float scale)
     {
-        float hp = health != null ? health.currentHealth : 100f;
+        float x = 15f;
+        float y = 145f * scale;
+        float width = 190f * scale;
+
+        float hp = health != null
+            ? health.currentHealth : 100f;
+
+        float maxHp = health != null
+            ? health.maxHealth : 100f;
+
+        float healthPercent = maxHp > 0f
+            ? Mathf.Clamp01(hp / maxHp) : 0f;
+
+        DrawBar(
+            x, y, width,
+            "HEALTH",
+            hp, maxHp,
+            healthPercent,
+            Color.green,
+            scale
+        );
+
+        y += 48f * scale;
+
+        float armorValue = armor != null
+            ? armor.currentArmor : 0f;
+
+        float maxArmor = armor != null
+            ? armor.maxArmor : 100f;
+
+        float armorPercent = maxArmor > 0f
+            ? Mathf.Clamp01(armorValue / maxArmor) : 0f;
+
+        DrawBar(
+            x, y, width,
+            "ARMOR",
+            armorValue, maxArmor,
+            armorPercent,
+            Color.cyan,
+            scale
+        );
+
+        y += 55f * scale;
+
+        string weaponName = "NO WEAPON";
+
+        if (weaponManager != null &&
+            weaponManager.CurrentWeapon != null)
+        {
+            weaponName =
+                weaponManager.CurrentWeapon.weaponName;
+        }
+
         int ammo = gun != null ? gun.currentAmmo : 0;
+
+        GUI.Box(
+            new Rect(x, y, width, 36f * scale),
+            weaponName + "  |  AMMO: " + ammo
+        );
+
+        y += 43f * scale;
 
         int kills = GameManager.Instance != null
             ? GameManager.Instance.totalKills : 0;
 
         int target = GameManager.Instance != null
-            ? GameManager.Instance.targetKills : 3;
+            ? GameManager.Instance.targetKills : 0;
 
-        float width = 190f * scale;
-        float height = 36f * scale;
-
-        GUI.Box(new Rect(12, 12, width, height),
-            "HEALTH: " + hp.ToString("0"));
-
-        GUI.Box(new Rect(12, 55 * scale, width, height),
-            "AMMO: " + ammo);
-
-        GUI.Box(new Rect(12, 98 * scale, width, height),
-            "KILLS: " + kills + "/" + target);
+        GUI.Box(
+            new Rect(x, y, width, 34f * scale),
+            "KILLS: " + kills + "/" + target
+        );
 
         if (gun != null && gun.IsReloading())
         {
             GUI.Label(
-                new Rect(12, 140 * scale, 200, 30),
-                "RELOADING...", labelStyle
+                new Rect(x, y + 38f * scale, width, 30f),
+                "RELOADING...",
+                titleStyle
             );
         }
+    }
+
+    void DrawBar(
+        float x,
+        float y,
+        float width,
+        string label,
+        float current,
+        float maximum,
+        float percentage,
+        Color barColor,
+        float scale)
+    {
+        float height = 17f * scale;
+
+        GUI.Label(
+            new Rect(x, y - 23f * scale, width, 22f * scale),
+            label + ": " +
+            Mathf.CeilToInt(current) + "/" +
+            Mathf.CeilToInt(maximum),
+            labelStyle
+        );
+
+        GUI.Box(
+            new Rect(x, y, width, height),
+            ""
+        );
+
+        Color oldColor = GUI.color;
+        GUI.color = barColor;
+
+        GUI.Box(
+            new Rect(
+                x + 2f,
+                y + 2f,
+                (width - 4f) * percentage,
+                height - 4f
+            ),
+            ""
+        );
+
+        GUI.color = oldColor;
     }
 
     void DrawCrosshair(float w, float h)
     {
         GUI.Label(
-            new Rect(w / 2 - 15, h / 2 - 20, 30, 40),
+            new Rect(w / 2f - 20f, h / 2f - 22f, 40f, 45f),
             gun != null && gun.IsAiming() ? "+" : "•",
-            crosshairStyle
+            centerStyle
         );
     }
 
@@ -110,10 +215,12 @@ public class GameHUD : MonoBehaviour
         if (GUI.Button(new Rect(12, y, bw, bh), "RIFLE"))
             gun.SelectWeapon(0);
 
-        if (GUI.Button(new Rect(17 + bw, y, bw, bh), "SNIPER"))
+        if (GUI.Button(
+            new Rect(17 + bw, y, bw, bh), "SNIPER"))
             gun.SelectWeapon(1);
 
-        if (GUI.Button(new Rect(22 + bw * 2, y, bw, bh), "PISTOL"))
+        if (GUI.Button(
+            new Rect(22 + bw * 2, y, bw, bh), "PISTOL"))
             gun.SelectWeapon(2);
     }
 
@@ -140,17 +247,24 @@ public class GameHUD : MonoBehaviour
             gun.FireFromButton();
 
         if (GUI.Button(
-            new Rect(right - fireSize - smallW - 10,
-                bottom - smallH, smallW, smallH),
+            new Rect(
+                right - fireSize - smallW - 10f,
+                bottom - smallH,
+                smallW,
+                smallH
+            ),
             "RELOAD"))
         {
             gun.Reload();
         }
 
         if (GUI.Button(
-            new Rect(right - fireSize,
-                bottom - fireSize - smallH - 10,
-                fireSize, smallH),
+            new Rect(
+                right - fireSize,
+                bottom - fireSize - smallH - 10f,
+                fireSize,
+                smallH
+            ),
             gun.IsAiming() ? "AIM ON" : "AIM"))
         {
             gun.ToggleAim();
@@ -162,15 +276,22 @@ public class GameHUD : MonoBehaviour
             float jumpY = bottom - 55f * scale;
 
             if (GUI.Button(
-                new Rect(leftX, jumpY, 82f * scale, 45f * scale),
+                new Rect(
+                    leftX, jumpY,
+                    82f * scale, 45f * scale
+                ),
                 "JUMP"))
             {
                 actions.Jump();
             }
 
             if (GUI.RepeatButton(
-                new Rect(leftX, jumpY - 55f * scale,
-                    82f * scale, 45f * scale),
+                new Rect(
+                    leftX,
+                    jumpY - 55f * scale,
+                    82f * scale,
+                    45f * scale
+                ),
                 "SPRINT"))
             {
                 actions.StartSprint();
@@ -181,8 +302,12 @@ public class GameHUD : MonoBehaviour
             }
 
             if (GUI.Button(
-                new Rect(leftX + 90f * scale, jumpY,
-                    82f * scale, 45f * scale),
+                new Rect(
+                    leftX + 90f * scale,
+                    jumpY,
+                    82f * scale,
+                    45f * scale
+                ),
                 crouching ? "STAND" : "CROUCH"))
             {
                 crouching = !crouching;
