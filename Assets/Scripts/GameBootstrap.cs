@@ -1,9 +1,8 @@
-
 using UnityEngine;
 
 public class GameBootstrap : MonoBehaviour
 {
-    private bool initialPauseApplied;
+    bool initialPauseApplied;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void StartGame()
@@ -17,11 +16,35 @@ public class GameBootstrap : MonoBehaviour
 
     void Start()
     {
+        // Core managers
         gameObject.AddComponent<GameSettings>();
         gameObject.AddComponent<GameManager>();
-        gameObject.AddComponent<AudioManager>();
         gameObject.AddComponent<WeaponManager>();
         gameObject.AddComponent<MissionManager>();
+
+        // Separate audio object so scene restarts do not preserve the world.
+        if (AudioManager.Instance == null)
+        {
+            GameObject audioObject = new GameObject("NIRMAL Audio Manager");
+            audioObject.AddComponent<AudioManager>();
+        }
+
+        // Progression systems
+        gameObject.AddComponent<CurrencySystem>();
+        gameObject.AddComponent<AchievementSystem>();
+        gameObject.AddComponent<ArmorSystem>();
+        gameObject.AddComponent<ArmorUpgradeSystem>();
+        gameObject.AddComponent<WeaponUpgradeSystem>();
+        gameObject.AddComponent<ShopSystem>();
+
+        // Gameplay systems
+        gameObject.AddComponent<EnemyWaveManager>();
+        gameObject.AddComponent<SafeZoneSystem>();
+        gameObject.AddComponent<PlayerDamageEffect>();
+
+        // HUD systems
+        gameObject.AddComponent<MissionHUD>();
+        gameObject.AddComponent<MissionUI>();
 
         CreateWorld();
         CreatePlayer();
@@ -58,47 +81,27 @@ public class GameBootstrap : MonoBehaviour
 
     void CreateWorld()
     {
-        Material ground = MakeMaterial(
-            new Color(0.25f, 0.28f, 0.25f));
+        Material ground = MakeMaterial(new Color(0.25f, 0.28f, 0.25f));
+        Material road = MakeMaterial(new Color(0.10f, 0.10f, 0.12f));
 
-        Material road = MakeMaterial(
-            new Color(0.12f, 0.12f, 0.14f));
-
-        GameObject floor =
-            GameObject.CreatePrimitive(PrimitiveType.Plane);
-
+        GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
         floor.name = "City Ground";
-        floor.transform.localScale = new Vector3(10, 1, 10);
+        floor.transform.localScale = new Vector3(10f, 1f, 10f);
 
         if (ground != null)
             floor.GetComponent<Renderer>().material = ground;
 
-        GameObject road1 =
-            GameObject.CreatePrimitive(PrimitiveType.Cube);
+        CreateRoad("Main Road", new Vector3(0f, 0.06f, 0f),
+            new Vector3(9f, 0.12f, 100f), road);
 
-        road1.name = "Main Road";
-        road1.transform.position = new Vector3(0, 0.06f, 0);
-        road1.transform.localScale = new Vector3(9, 0.12f, 100);
-
-        if (road != null)
-            road1.GetComponent<Renderer>().material = road;
-
-        GameObject road2 =
-            GameObject.CreatePrimitive(PrimitiveType.Cube);
-
-        road2.name = "Cross Road";
-        road2.transform.position = new Vector3(0, 0.06f, 0);
-        road2.transform.localScale = new Vector3(100, 0.12f, 9);
-
-        if (road != null)
-            road2.GetComponent<Renderer>().material = road;
+        CreateRoad("Cross Road", new Vector3(0f, 0.06f, 0f),
+            new Vector3(100f, 0.12f, 9f), road);
 
         for (int x = -3; x <= 3; x++)
         {
             for (int z = -3; z <= 3; z++)
             {
-                if (x == 0 || z == 0)
-                    continue;
+                if (x == 0 || z == 0) continue;
 
                 float height = Random.Range(8f, 25f);
 
@@ -108,14 +111,11 @@ public class GameBootstrap : MonoBehaviour
                 building.name = "City Building";
 
                 building.transform.position =
-                    new Vector3(x * 13, height / 2f, z * 13);
+                    new Vector3(x * 13f, height / 2f, z * 13f);
 
                 building.transform.localScale =
-                    new Vector3(
-                        Random.Range(7f, 10f),
-                        height,
-                        Random.Range(7f, 10f)
-                    );
+                    new Vector3(Random.Range(7f, 10f),
+                        height, Random.Range(7f, 10f));
 
                 Material buildingMaterial = MakeMaterial(
                     new Color(
@@ -132,12 +132,23 @@ public class GameBootstrap : MonoBehaviour
         }
     }
 
+    void CreateRoad(string roadName, Vector3 position,
+        Vector3 scale, Material material)
+    {
+        GameObject road = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        road.name = roadName;
+        road.transform.position = position;
+        road.transform.localScale = scale;
+
+        if (material != null)
+            road.GetComponent<Renderer>().material = material;
+    }
+
     void CreatePlayer()
     {
         GameObject player = new GameObject("FPS Player");
-
         player.tag = "Player";
-        player.transform.position = new Vector3(0, 1.1f, -15);
+        player.transform.position = new Vector3(0f, 1.1f, -15f);
 
         CharacterController controller =
             player.AddComponent<CharacterController>();
@@ -147,22 +158,16 @@ public class GameBootstrap : MonoBehaviour
         controller.center = Vector3.zero;
 
         GameObject cameraObject = new GameObject("FPS Camera");
-
         cameraObject.tag = "MainCamera";
         cameraObject.transform.SetParent(player.transform);
-        cameraObject.transform.localPosition =
-            new Vector3(0, 0.65f, 0);
-
+        cameraObject.transform.localPosition = new Vector3(0f, 0.65f, 0f);
         cameraObject.transform.localRotation = Quaternion.identity;
 
         Camera camera = cameraObject.AddComponent<Camera>();
         camera.fieldOfView = 75f;
-
         cameraObject.AddComponent<AudioListener>();
 
-        PlayerMovement movement =
-            player.AddComponent<PlayerMovement>();
-
+        PlayerMovement movement = player.AddComponent<PlayerMovement>();
         movement.playerCamera = cameraObject.transform;
 
         player.AddComponent<GunController>();
@@ -174,13 +179,12 @@ public class GameBootstrap : MonoBehaviour
     void CreateLighting()
     {
         GameObject lightObject = new GameObject("City Sun");
-
         Light sun = lightObject.AddComponent<Light>();
+
         sun.type = LightType.Directional;
         sun.intensity = 1.2f;
 
-        lightObject.transform.rotation =
-            Quaternion.Euler(50, -30, 0);
+        lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
         RenderSettings.ambientLight =
             new Color(0.55f, 0.55f, 0.6f);
