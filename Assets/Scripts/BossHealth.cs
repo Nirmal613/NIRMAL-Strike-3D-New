@@ -10,29 +10,54 @@ public class BossHealth : MonoBehaviour
 
     public event Action OnBossDeath;
 
-    void Start()
+    void Awake()
     {
+        maxHealth = Mathf.Max(1f, maxHealth);
         currentHealth = maxHealth;
+        isDead = false;
     }
 
     public void TakeDamage(float damage)
     {
-        if (isDead || damage <= 0)
+        if (isDead || damage <= 0f)
             return;
 
-        currentHealth -= damage;
-        currentHealth = Mathf.Max(0, currentHealth);
+        currentHealth = Mathf.Max(0f, currentHealth - damage);
 
-        if (currentHealth <= 0)
+        DamagePopup.Show(
+            transform.position + Vector3.up * 2f,
+            damage
+        );
+
+        if (currentHealth <= 0f)
             Die();
+    }
+
+    public float HealthPercentage
+    {
+        get { return currentHealth / maxHealth; }
     }
 
     void Die()
     {
-        if (isDead) return;
+        if (isDead)
+            return;
 
         isDead = true;
+
         OnBossDeath?.Invoke();
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayKill();
+
+        if (CurrencySystem.Instance != null)
+            CurrencySystem.Instance.AddCoins(500);
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.RegisterKill();
+
+        if (MissionManager.Instance != null)
+            MissionManager.Instance.RegisterKill();
 
         Debug.Log("BOSS DEFEATED!");
 
