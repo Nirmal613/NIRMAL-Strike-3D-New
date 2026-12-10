@@ -1,11 +1,9 @@
-
 using UnityEngine;
 
 public class PlayerHealth : MonoBehaviour
 {
     public static PlayerHealth Instance { get; private set; }
 
-    [Header("Player Health")]
     public float maxHealth = 100f;
     public float currentHealth = 100f;
 
@@ -14,35 +12,46 @@ public class PlayerHealth : MonoBehaviour
     public bool IsDead => isDead;
 
     public float HealthPercentage =>
-        maxHealth > 0f
-            ? Mathf.Clamp01(currentHealth / maxHealth)
-            : 0f;
+        maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
 
     void Awake()
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);
             return;
         }
 
         Instance = this;
-
         maxHealth = Mathf.Max(1f, maxHealth);
         currentHealth = maxHealth;
         isDead = false;
-
-        Debug.Log("PLAYER HEALTH: " + currentHealth);
     }
 
     public void TakeDamage(float damage)
     {
-        if (isDead || damage <= 0f)
-            return;
+        if (isDead || damage <= 0f) return;
+
+        float remainingDamage = damage;
+
+        if (ArmorSystem.Instance != null)
+            remainingDamage = ArmorSystem.Instance.AbsorbDamage(damage);
+
+        if (remainingDamage > 0f)
+            TakeDamageDirect(remainingDamage);
+
+        if (PlayerDamageEffect.Instance != null)
+            PlayerDamageEffect.Instance.ShowDamageEffect();
+
+        if (GameSettings.Instance != null)
+            GameSettings.Instance.Vibrate();
+    }
+
+    public void TakeDamageDirect(float damage)
+    {
+        if (isDead || damage <= 0f) return;
 
         currentHealth = Mathf.Max(0f, currentHealth - damage);
-
-        Debug.Log("PLAYER HEALTH: " + currentHealth + "/" + maxHealth);
 
         if (currentHealth <= 0f)
             Die();
@@ -50,34 +59,27 @@ public class PlayerHealth : MonoBehaviour
 
     void Die()
     {
-        if (isDead)
-            return;
+        if (isDead) return;
 
         isDead = true;
         Debug.Log("PLAYER DIED!");
 
         if (GameManager.Instance != null)
             GameManager.Instance.EndGame(false);
-        else
-            Debug.LogError("GameManager not found!");
     }
 
     public void Heal(float amount)
     {
-        if (isDead || amount <= 0f)
-            return;
+        if (isDead || amount <= 0f) return;
 
         currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
-        Debug.Log("PLAYER HEALED: " + currentHealth);
     }
 
     public void RestoreFullHealth()
     {
-        if (isDead)
-            return;
+        if (isDead) return;
 
         currentHealth = maxHealth;
-        Debug.Log("PLAYER FULL HEALTH RESTORED");
     }
 
     void OnDestroy()
