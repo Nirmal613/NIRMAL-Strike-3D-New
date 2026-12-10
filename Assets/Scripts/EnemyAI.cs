@@ -4,10 +4,10 @@ using UnityEngine;
 public class EnemyAI : MonoBehaviour
 {
     [Header("Movement")]
-    public float moveSpeed = 2.5f;
-    public float rotationSpeed = 8f;
-    public float attackDistance = 2f;
-    public float detectionDistance = 60f;
+    public float moveSpeed = 2.8f;
+    public float rotationSpeed = 7f;
+    public float attackDistance = 2.2f;
+    public float detectionDistance = 65f;
 
     [Header("Attack")]
     public float attackDamage = 10f;
@@ -18,7 +18,9 @@ public class EnemyAI : MonoBehaviour
 
     private Transform player;
     private PlayerHealth playerHealth;
-    private float nextAttack;
+    private float nextAttackTime;
+
+    public bool IsMoving { get; private set; }
 
     void Start()
     {
@@ -27,8 +29,12 @@ public class EnemyAI : MonoBehaviour
 
     void Update()
     {
-        if (IsGameEnded())
+        if (GameManager.Instance != null &&
+            GameManager.Instance.gameEnded)
+        {
+            IsMoving = false;
             return;
+        }
 
         if (player == null)
         {
@@ -42,7 +48,10 @@ public class EnemyAI : MonoBehaviour
         float distance = direction.magnitude;
 
         if (distance > detectionDistance)
+        {
+            IsMoving = false;
             return;
+        }
 
         if (direction.sqrMagnitude > 0.01f)
         {
@@ -58,21 +67,19 @@ public class EnemyAI : MonoBehaviour
 
         if (distance > attackDistance)
         {
-            Vector3 targetPosition = new Vector3(
-                player.position.x,
-                transform.position.y,
-                player.position.z
-            );
+            IsMoving = true;
 
-            transform.position = Vector3.MoveTowards(
-                transform.position,
-                targetPosition,
-                moveSpeed * Time.deltaTime
-            );
+            Vector3 movement = direction.normalized;
+
+            transform.position +=
+                movement * moveSpeed * Time.deltaTime;
         }
-        else if (Time.time >= nextAttack)
+        else
         {
-            AttackPlayer();
+            IsMoving = false;
+
+            if (Time.time >= nextAttackTime)
+                AttackPlayer();
         }
     }
 
@@ -99,20 +106,20 @@ public class EnemyAI : MonoBehaviour
             return;
         }
 
-        nextAttack = Time.time + Mathf.Max(0.1f, attackDelay);
+        nextAttackTime = Time.time +
+            Mathf.Max(0.2f, attackDelay);
 
-        playerHealth.TakeDamage(Mathf.Max(0f, attackDamage));
-
-        Debug.Log(
-            gameObject.name +
-            " ATTACKED PLAYER | DAMAGE: " +
-            attackDamage
+        playerHealth.TakeDamage(
+            Mathf.Max(0f, attackDamage)
         );
     }
 
-    bool IsGameEnded()
+    public void SetTarget(Transform target)
     {
-        return GameManager.Instance != null &&
-               GameManager.Instance.gameEnded;
+        player = target;
+
+        playerHealth = target != null
+            ? target.GetComponent<PlayerHealth>()
+            : null;
     }
 }
