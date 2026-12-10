@@ -1,10 +1,10 @@
+
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
 public class MobilePlayerController : MonoBehaviour
 {
     public MobileJoystick joystick;
-
     public float moveSpeed = 5f;
     public float sprintSpeed = 8f;
     public float jumpHeight = 1.5f;
@@ -12,11 +12,10 @@ public class MobilePlayerController : MonoBehaviour
 
     private CharacterController controller;
     private Vector3 velocity;
-
     private bool sprinting;
     private bool jumpRequested;
 
-    void Start()
+    void Awake()
     {
         controller = GetComponent<CharacterController>();
     }
@@ -42,18 +41,19 @@ public class MobilePlayerController : MonoBehaviour
 
         float speed = sprinting ? sprintSpeed : moveSpeed;
 
-        controller.Move(movement * speed * Time.deltaTime);
+        controller.Move(
+            movement * speed * Time.deltaTime
+        );
 
-        if (controller.isGrounded && velocity.y < 0)
+        if (controller.isGrounded && velocity.y < 0f)
             velocity.y = -2f;
 
         if (jumpRequested && controller.isGrounded)
-        {
-            velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
-        }
+            velocity.y = Mathf.Sqrt(
+                jumpHeight * -2f * gravity
+            );
 
         jumpRequested = false;
-
         velocity.y += gravity * Time.deltaTime;
 
         controller.Move(velocity * Time.deltaTime);
