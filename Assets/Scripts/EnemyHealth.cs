@@ -20,9 +20,17 @@ public class EnemyHealth : MonoBehaviour
     {
         if (isDead || damage <= 0f) return;
 
-        currentHealth = Mathf.Max(0f, currentHealth - damage);
+        int finalDamage = Mathf.RoundToInt(damage);
 
-        DamagePopup.Show(transform.position + Vector3.up * 2f, damage);
+        if (WeaponUpgradeSystem.Instance != null)
+            finalDamage = WeaponUpgradeSystem.Instance.GetUpgradedDamage(finalDamage);
+
+        currentHealth = Mathf.Max(0f, currentHealth - finalDamage);
+
+        DamagePopup.Show(
+            transform.position + Vector3.up * 2f,
+            finalDamage
+        );
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayHit();
@@ -37,6 +45,7 @@ public class EnemyHealth : MonoBehaviour
         isDead = true;
 
         EnemyLootDrop loot = GetComponent<EnemyLootDrop>();
+
         if (loot != null)
             loot.DropLoot();
 
@@ -65,6 +74,7 @@ public class EnemyHealth : MonoBehaviour
     public void RestoreHealth()
     {
         if (isDead) return;
+
         currentHealth = maxHealth;
     }
 }
