@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -6,12 +7,11 @@ public class MobileJoystick : MonoBehaviour,
 {
     public RectTransform joystickBackground;
     public RectTransform joystickHandle;
-
     public float handleRange = 80f;
 
     public Vector2 InputDirection { get; private set; }
 
-    void Start()
+    void Awake()
     {
         if (joystickBackground == null)
             joystickBackground = GetComponent<RectTransform>();
@@ -30,22 +30,27 @@ public class MobileJoystick : MonoBehaviour,
 
         Vector2 localPoint;
 
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            joystickBackground,
-            eventData.position,
-            eventData.pressEventCamera,
-            out localPoint
-        );
+        bool inside = RectTransformUtility
+            .ScreenPointToLocalPointInRectangle(
+                joystickBackground,
+                eventData.position,
+                eventData.pressEventCamera,
+                out localPoint
+            );
 
-        Vector2 radius = joystickBackground.rect.size / 2f;
+        if (!inside) return;
 
-        InputDirection = new Vector2(
-            localPoint.x / radius.x,
-            localPoint.y / radius.y
-        );
+        Vector2 radius = joystickBackground.rect.size * 0.5f;
+
+        if (radius.x <= 0f || radius.y <= 0f)
+            return;
 
         InputDirection = Vector2.ClampMagnitude(
-            InputDirection, 1f
+            new Vector2(
+                localPoint.x / radius.x,
+                localPoint.y / radius.y
+            ),
+            1f
         );
 
         joystickHandle.anchoredPosition =
@@ -53,6 +58,16 @@ public class MobileJoystick : MonoBehaviour,
     }
 
     public void OnPointerUp(PointerEventData eventData)
+    {
+        ResetJoystick();
+    }
+
+    void OnDisable()
+    {
+        ResetJoystick();
+    }
+
+    void ResetJoystick()
     {
         InputDirection = Vector2.zero;
 
