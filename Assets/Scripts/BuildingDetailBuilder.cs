@@ -1,15 +1,18 @@
+
 using UnityEngine;
 using System.Collections;
 
 public class BuildingDetailBuilder : MonoBehaviour
 {
-    Material glass, frame, door, roof;
+    Material glass;
+    Material frame;
+    Material door;
+    Material roof;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreateBuilder()
     {
-        if (FindObjectOfType<BuildingDetailBuilder>() != null)
-            return;
+        if (FindObjectOfType<BuildingDetailBuilder>() != null) return;
 
         new GameObject("NIRMAL Building Details")
             .AddComponent<BuildingDetailBuilder>();
@@ -17,19 +20,23 @@ public class BuildingDetailBuilder : MonoBehaviour
 
     IEnumerator Start()
     {
-        yield return new WaitForSecondsRealtime(1f);
+        // Wait for the bootstrap to create all buildings.
+        yield return new WaitForSecondsRealtime(1.5f);
 
-        glass = MakeMaterial(new Color(0.12f, 0.30f, 0.42f));
-        frame = MakeMaterial(new Color(0.08f, 0.09f, 0.11f));
-        door = MakeMaterial(new Color(0.22f, 0.12f, 0.07f));
-        roof = MakeMaterial(new Color(0.18f, 0.19f, 0.21f));
+        glass = MakeMaterial(new Color(0.10f, 0.28f, 0.42f));
+        frame = MakeMaterial(new Color(0.06f, 0.07f, 0.09f));
+        door = MakeMaterial(new Color(0.20f, 0.11f, 0.06f));
+        roof = MakeMaterial(new Color(0.15f, 0.16f, 0.18f));
 
         GameObject[] objects = FindObjectsOfType<GameObject>();
 
         foreach (GameObject building in objects)
         {
-            if (building != null && building.name == "City Building")
+            if (building != null && building.name == "City Building" &&
+                building.transform.Find("Facade Details") == null)
+            {
                 AddDetails(building);
+            }
         }
     }
 
@@ -39,85 +46,90 @@ public class BuildingDetailBuilder : MonoBehaviour
         if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) return null;
 
-        Material mat = new Material(shader);
-        mat.color = color;
-        return mat;
+        Material m = new Material(shader);
+        m.color = color;
+        return m;
     }
 
     void AddDetails(GameObject building)
     {
         Vector3 size = building.transform.localScale;
-        Vector3 center = building.transform.position;
 
-        Transform root = new GameObject("Building Facade Details").transform;
-        root.SetParent(building.transform, true);
+        Transform root = new GameObject("Facade Details").transform;
+        root.SetParent(building.transform, false);
+        root.localPosition = Vector3.zero;
+        root.localRotation = Quaternion.identity;
+        root.localScale = Vector3.one;
 
         int floors = Mathf.Clamp(
             Mathf.FloorToInt(size.y / 3.2f), 2, 7);
 
+        float floorSpacing = size.y / floors;
+
         for (int floor = 0; floor < floors; floor++)
         {
-            float y = center.y - size.y / 2f + 1.8f
-                + floor * (size.y - 2.2f) / floors;
+            float y = -size.y / 2f +
+                floorSpacing * floor + floorSpacing * 0.55f;
 
             for (int col = 0; col < 3; col++)
             {
-                float x = center.x + (col - 1) * size.x * 0.27f;
+                float x = (col - 1) * size.x * 0.27f;
 
-                Window(root,
-                    new Vector3(x, y, center.z - size.z / 2f - 0.04f),
+                AddWindow(root,
+                    new Vector3(x, y, -size.z / 2f - 0.045f),
                     new Vector3(size.x * 0.16f, 1.15f, 0.08f));
 
-                float z = center.z + (col - 1) * size.z * 0.27f;
+                float z = (col - 1) * size.z * 0.27f;
 
-                Window(root,
-                    new Vector3(center.x + size.x / 2f + 0.04f, y, z),
+                AddWindow(root,
+                    new Vector3(size.x / 2f + 0.045f, y, z),
                     new Vector3(0.08f, 1.15f, size.z * 0.16f));
             }
         }
 
-        Part(root, "Entrance Door",
-            new Vector3(center.x,
-                center.y - size.y / 2f + 1.05f,
-                center.z - size.z / 2f - 0.06f),
+        AddPart(root, "Building Entrance",
+            new Vector3(0f, -size.y / 2f + 1.05f,
+                -size.z / 2f - 0.06f),
             new Vector3(1.35f, 2.1f, 0.12f), door);
 
-        Part(root, "Roof Front Rim",
-            new Vector3(center.x,
-                center.y + size.y / 2f + 0.08f,
-                center.z - size.z / 2f),
+        AddPart(root, "Roof Front Rim",
+            new Vector3(0f, size.y / 2f + 0.08f,
+                -size.z / 2f),
             new Vector3(size.x + 0.3f, 0.16f, 0.22f), roof);
 
-        Part(root, "Roof Side Rim",
-            new Vector3(center.x + size.x / 2f,
-                center.y + size.y / 2f + 0.08f,
-                center.z),
+        AddPart(root, "Roof Side Rim",
+            new Vector3(size.x / 2f, size.y / 2f + 0.08f, 0f),
             new Vector3(0.22f, 0.16f, size.z + 0.3f), roof);
+
+        AddPart(root, "Roof Top Panel",
+            new Vector3(0f, size.y / 2f + 0.03f, 0f),
+            new Vector3(size.x * 0.75f, 0.06f, size.z * 0.75f), roof);
     }
 
-    void Window(Transform root, Vector3 pos, Vector3 size)
+    void AddWindow(Transform root, Vector3 position, Vector3 size)
     {
-        Part(root, "Window Frame", pos,
+        AddPart(root, "Window Frame", position,
             size + new Vector3(0.12f, 0.12f, 0f), frame);
 
-        Part(root, "Blue Glass", pos + new Vector3(0f, 0f, 0.045f),
+        AddPart(root, "Blue Glass",
+            position + new Vector3(0f, 0f, 0.045f),
             size * 0.78f, glass);
     }
 
-    void Part(Transform root, string name, Vector3 pos,
-        Vector3 scale, Material mat)
+    void AddPart(Transform root, string partName,
+        Vector3 localPosition, Vector3 scale, Material material)
     {
         GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        obj.name = name;
-        obj.transform.position = pos;
+        obj.name = partName;
+        obj.transform.SetParent(root, false);
+        obj.transform.localPosition = localPosition;
+        obj.transform.localRotation = Quaternion.identity;
         obj.transform.localScale = scale;
-        obj.transform.SetParent(root, true);
 
-        Collider col = obj.GetComponent<Collider>();
-        if (col != null) Destroy(col);
+        Collider c = obj.GetComponent<Collider>();
+        if (c != null) Destroy(c);
 
-        Renderer rend = obj.GetComponent<Renderer>();
-        if (rend != null && mat != null)
-            rend.material = mat;
+        Renderer r = obj.GetComponent<Renderer>();
+        if (r != null && material != null) r.material = material;
     }
 }
