@@ -1,43 +1,49 @@
-
 using UnityEngine;
 
 public class ArmorUpgradeSystem : MonoBehaviour
 {
     public static ArmorUpgradeSystem Instance;
-
     public int armorLevel = 1;
     public int maxArmorLevel = 10;
-
-    public float armorBonus = 20f;
     public int upgradeCost = 250;
+    public float armorBonus = 20f;
 
     void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
-        LoadArmor();
+        armorLevel = PlayerPrefs.GetInt("NS3D_ARMOR_LEVEL", 1);
+        armorBonus = PlayerPrefs.GetFloat("NS3D_ARMOR_BONUS", 20f);
+        upgradeCost = PlayerPrefs.GetInt("NS3D_ARMOR_COST", 250);
     }
 
     public bool UpgradeArmor()
     {
-        if (armorLevel >= maxArmorLevel)
-            return false;
-
-        if (CurrencySystem.Instance == null)
-            return false;
-
-        if (!CurrencySystem.Instance.SpendCoins(upgradeCost))
+        if (armorLevel >= maxArmorLevel ||
+            CurrencySystem.Instance == null ||
+            !CurrencySystem.Instance.SpendCoins(upgradeCost))
             return false;
 
         armorLevel++;
         armorBonus += 20f;
         upgradeCost += 150;
 
-        SaveArmor();
+        if (ArmorSystem.Instance != null)
+        {
+            ArmorSystem.Instance.maxArmor += 20f;
+            ArmorSystem.Instance.RestoreArmor(20f);
+        }
 
+        Save();
         return true;
     }
 
-    void SaveArmor()
+    void Save()
     {
         PlayerPrefs.SetInt("NS3D_ARMOR_LEVEL", armorLevel);
         PlayerPrefs.SetFloat("NS3D_ARMOR_BONUS", armorBonus);
@@ -45,10 +51,8 @@ public class ArmorUpgradeSystem : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    void LoadArmor()
+    void OnDestroy()
     {
-        armorLevel = PlayerPrefs.GetInt("NS3D_ARMOR_LEVEL", 1);
-        armorBonus = PlayerPrefs.GetFloat("NS3D_ARMOR_BONUS", 20f);
-        upgradeCost = PlayerPrefs.GetInt("NS3D_ARMOR_COST", 250);
+        if (Instance == this) Instance = null;
     }
 }
