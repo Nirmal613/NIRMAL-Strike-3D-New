@@ -43,6 +43,7 @@ public class BuildingDetailBuilder : MonoBehaviour
     Material MakeMaterial(Color color)
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
         if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) return null;
 

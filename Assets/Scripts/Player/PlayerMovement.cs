@@ -21,7 +21,7 @@ public class PlayerMovement : MonoBehaviour
 
     private CharacterController controller;
     private Vector3 velocity;
-    private float cameraPitch;
+    private float cameraPitch = 18f;
 
     private int moveFinger = -1;
     private int lookFinger = -1;
@@ -38,6 +38,10 @@ public class PlayerMovement : MonoBehaviour
 
         if (playerCamera == null && Camera.main != null)
             playerCamera = Camera.main.transform;
+
+        // Start with a downward third-person angle so the player stays in frame.
+        if (playerCamera != null)
+            playerCamera.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
     }
 
     void Update()
