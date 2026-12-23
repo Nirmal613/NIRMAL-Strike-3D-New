@@ -18,7 +18,7 @@ public class EnemyAI : MonoBehaviour
     public float attackDelay = 1.5f;
 
     [Header("Target")]
-    public string playerObjectName = "FPS Player";
+    public string playerObjectName = "Third Person Player";
 
     private Transform player;
     private PlayerHealth playerHealth;
