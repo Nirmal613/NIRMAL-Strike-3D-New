@@ -18,7 +18,7 @@ public class CityEnvironmentProps : MonoBehaviour
         CreateShops();
         CreateTrafficSignals();
         CreateBenches();
-        CreateDustbins();
+        CreateDustbins();\n        CreateParkedCars();
     }
 
     Material MakeMaterial(Color color)
@@ -183,6 +183,42 @@ public class CityEnvironmentProps : MonoBehaviour
                 p + new Vector3(x * 0.65f, 0.30f, 0f),
                 new Vector3(0.12f, 0.60f, 0.12f), metal);
         }
+    }
+
+    void CreateParkedCars()
+    {
+        // Small low-poly parked vehicles add scale and life without blocking the road.
+        CreateCar(new Vector3(-6.25f, 0f, -20f), new Color(0.16f, 0.20f, 0.24f));
+        CreateCar(new Vector3(6.25f, 0f, 20f), new Color(0.42f, 0.12f, 0.08f));
+    }
+
+    void CreateCar(Vector3 p, Color bodyColor)
+    {
+        Material body = MakeMaterial(bodyColor);
+        Material glass = MakeMaterial(new Color(0.07f, 0.14f, 0.18f));
+        Material tire = MakeMaterial(new Color(0.025f, 0.028f, 0.03f));
+        Material lamp = MakeMaterial(new Color(0.95f, 0.78f, 0.45f));
+
+        Part("Parked Car Body", PrimitiveType.Cube, p + new Vector3(0f, .62f, 0f),
+            new Vector3(1.85f, .62f, 3.7f), body, true);
+        Part("Parked Car Cabin", PrimitiveType.Cube, p + new Vector3(0f, 1.12f, -.18f),
+            new Vector3(1.48f, .58f, 1.75f), glass);
+        Part("Car Front Bumper", PrimitiveType.Cube, p + new Vector3(0f, .38f, 1.88f),
+            new Vector3(1.78f, .18f, .16f), metal);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            for (int axle = -1; axle <= 1; axle += 2)
+            {
+                GameObject wheel = Part("Car Tire", PrimitiveType.Cylinder,
+                    p + new Vector3(side * .91f, .43f, axle * 1.18f),
+                    new Vector3(.46f, .18f, .46f), tire);
+                wheel.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+        }
+        Part("Car Headlamp Left", PrimitiveType.Cube, p + new Vector3(-.62f, .67f, 1.87f),
+            new Vector3(.34f, .18f, .06f), lamp);
+        Part("Car Headlamp Right", PrimitiveType.Cube, p + new Vector3(.62f, .67f, 1.87f),
+            new Vector3(.34f, .18f, .06f), lamp);
     }
 
     void CreateDustbins()

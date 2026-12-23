@@ -36,7 +36,7 @@ public class GunController : MonoBehaviour
     private GameObject gunModel;
     private Light muzzleLight;
     private Coroutine reloadRoutine;
-    private Coroutine muzzleRoutine;
+    private Coroutine muzzleRoutine;\n    private PlayerAvatarVisual avatarVisual;
 
     private Material gunMaterial;
     private Material metalMaterial;
@@ -222,7 +222,7 @@ public class GunController : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayGun();
 
-        ShowMuzzleFlash();
+        ShowMuzzleFlash();\n        if (avatarVisual != null) avatarVisual.FireKick();
 
         Ray ray = fpsCamera.ViewportPointToRay(
             new Vector3(0.5f, 0.5f, 0f)
