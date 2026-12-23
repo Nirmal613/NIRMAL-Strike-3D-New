@@ -12,6 +12,9 @@ public class GameHUD : MonoBehaviour
     private GUIStyle labelStyle;
     private GUIStyle titleStyle;
     private GUIStyle centerStyle;
+    private GUIStyle buttonStyle;
+    private GUIStyle fireButtonStyle;
+    private GUIStyle panelStyle;
 
     private bool crouching;
 
@@ -25,6 +28,14 @@ public class GameHUD : MonoBehaviour
         armor = ArmorSystem.Instance;
 
         CreateStyles();
+    }
+
+    Texture2D MakeUiTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+        return texture;
     }
 
     void CreateStyles()
@@ -44,6 +55,23 @@ public class GameHUD : MonoBehaviour
         centerStyle.fontStyle = FontStyle.Bold;
         centerStyle.alignment = TextAnchor.MiddleCenter;
         centerStyle.normal.textColor = Color.white;
+
+        Texture2D button = MakeUiTexture(new Color(0.055f, 0.12f, 0.16f, 0.94f));
+        Texture2D fire = MakeUiTexture(new Color(0.62f, 0.12f, 0.08f, 0.97f));
+        Texture2D panel = MakeUiTexture(new Color(0.025f, 0.045f, 0.06f, 0.88f));
+        buttonStyle = new GUIStyle(GUI.skin.button);
+        buttonStyle.fontSize = 15;
+        buttonStyle.fontStyle = FontStyle.Bold;
+        buttonStyle.normal.background = button;
+        buttonStyle.hover.background = MakeUiTexture(new Color(0.12f, 0.25f, 0.3f, 1f));
+        buttonStyle.normal.textColor = Color.white;
+        buttonStyle.hover.textColor = Color.yellow;
+        fireButtonStyle = new GUIStyle(buttonStyle);
+        fireButtonStyle.fontSize = 20;
+        fireButtonStyle.normal.background = fire;
+        panelStyle = new GUIStyle(GUI.skin.box);
+        panelStyle.normal.background = panel;
+        panelStyle.normal.textColor = Color.white;
     }
 
     void OnGUI()
@@ -58,8 +86,8 @@ public class GameHUD : MonoBehaviour
         float h = Screen.height;
         float scale = Mathf.Clamp(h / 800f, 0.75f, 1.3f);
 
-        GUI.skin.button.fontSize =
-            Mathf.RoundToInt(16 * scale);
+        buttonStyle.fontSize = Mathf.RoundToInt(15 * scale);
+        fireButtonStyle.fontSize = Mathf.RoundToInt(20 * scale);
 
         DrawPlayerStatus(scale);
         DrawCrosshair(w, h);
@@ -127,8 +155,8 @@ public class GameHUD : MonoBehaviour
 
         GUI.Box(
             new Rect(x, y, width, 36f * scale),
-            weaponName + "  |  AMMO: " +
-            ammo + " / " + reserve
+            weaponName + "  |  AMMO: " + ammo + " / " + reserve,
+            panelStyle
         );
 
         y += 43f * scale;
@@ -141,7 +169,8 @@ public class GameHUD : MonoBehaviour
 
         GUI.Box(
             new Rect(x, y, width, 34f * scale),
-            "KILLS: " + kills + "/" + target
+            "KILLS: " + kills + "/" + target,
+            panelStyle
         );
 
         if (CurrencySystem.Instance != null)
@@ -224,15 +253,15 @@ public class GameHUD : MonoBehaviour
         float bh = 42f * scale;
         float y = h - 62f * scale;
 
-        if (GUI.Button(new Rect(12, y, bw, bh), "RIFLE"))
+        if (GUI.Button(new Rect(12, y, bw, bh), "RIFLE", buttonStyle))
             gun.SelectWeapon(0);
 
         if (GUI.Button(
-            new Rect(17 + bw, y, bw, bh), "SNIPER"))
+            new Rect(17 + bw, y, bw, bh), "SNIPER", buttonStyle))
             gun.SelectWeapon(1);
 
         if (GUI.Button(
-            new Rect(22 + bw * 2, y, bw, bh), "PISTOL"))
+            new Rect(22 + bw * 2, y, bw, bh), "PISTOL", buttonStyle))
             gun.SelectWeapon(2);
     }
 
@@ -255,7 +284,7 @@ public class GameHUD : MonoBehaviour
             fireSize
         );
 
-        if (GUI.RepeatButton(fireRect, "FIRE"))
+        if (GUI.RepeatButton(fireRect, "FIRE", fireButtonStyle))
             gun.FireFromButton();
 
         if (GUI.Button(
@@ -292,7 +321,7 @@ public class GameHUD : MonoBehaviour
                     leftX, jumpY,
                     82f * scale, 45f * scale
                 ),
-                "JUMP"))
+                "JUMP", buttonStyle))
             {
                 actions.Jump();
             }
@@ -304,7 +333,7 @@ public class GameHUD : MonoBehaviour
                     82f * scale,
                     45f * scale
                 ),
-                "SPRINT"))
+                "SPRINT", buttonStyle))
             {
                 actions.StartSprint();
             }
@@ -320,7 +349,7 @@ public class GameHUD : MonoBehaviour
                     82f * scale,
                     45f * scale
                 ),
-                crouching ? "STAND" : "CROUCH"))
+                crouching ? "STAND" : "CROUCH", buttonStyle))
             {
                 crouching = !crouching;
 
