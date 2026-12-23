@@ -405,6 +405,7 @@ public class GunController : MonoBehaviour
         );
 
         gunModel = new GameObject("Assault Rifle Model");
+        gunModel.SetActive(false); // Third-person rifle is shown on the avatar.
         gunModel.transform.SetParent(fpsCamera.transform, false);
 
         gunModel.transform.localPosition =
