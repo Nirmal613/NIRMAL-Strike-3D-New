@@ -28,10 +28,10 @@ public class EnemyVisualBuilder : MonoBehaviour
 
     Material MakeMaterial(Color color)
     {
-        Shader shader = Shader.Find("Standard");
-
-        if (shader == null)
-            shader = Shader.Find("Universal Render Pipeline/Lit");
+        // Prefer URP, then built-in shaders supported on Android.
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
 
         if (shader == null)
             return null;
