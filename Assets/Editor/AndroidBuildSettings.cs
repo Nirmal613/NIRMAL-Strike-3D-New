@@ -2,6 +2,8 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using System.IO;
+using System.Collections.Generic;
+using UnityEngine.Rendering;
 
 public static class AndroidBuildSettings
 {
@@ -9,7 +11,27 @@ public static class AndroidBuildSettings
     public static void BuildAndroidWithScenes()
     {
         NirmalProjectSetup.CreateScenes();
+        EnsureRuntimeShadersIncluded();
         BuildAPK();
+    }
+
+    // Runtime-created materials have no scene/material asset reference. Android
+    // shader stripping can therefore remove Standard and render every surface pink.
+    // Keep the fallback shaders in the player build before BuildPipeline runs.
+    static void EnsureRuntimeShadersIncluded()
+    {
+        var included = new List<Shader>(GraphicsSettings.alwaysIncludedShaders);
+        string[] required = { "Standard", "Unlit/Color" };
+        foreach (string shaderName in required)
+        {
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null)
+                throw new System.Exception("Required runtime shader not found: " + shaderName);
+            if (!included.Contains(shader)) included.Add(shader);
+        }
+        GraphicsSettings.alwaysIncludedShaders = included.ToArray();
+        AssetDatabase.SaveAssets();
+        Debug.Log("Runtime fallback shaders added to Always Included Shaders.");
     }
 
     [MenuItem("NIRMAL STRIKE 3D/Build Android APK")]
