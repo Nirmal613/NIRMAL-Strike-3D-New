@@ -68,8 +68,8 @@ public class GameBootstrap : MonoBehaviour
     {
         // Prefer URP, then built-in shaders supported on Android.
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Standard");
         if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null) shader = Shader.Find("Standard");
 
         if (shader == null)
             return null;
@@ -161,10 +161,12 @@ public class GameBootstrap : MonoBehaviour
         cameraObject.tag = "MainCamera";
         cameraObject.transform.SetParent(player.transform);
         cameraObject.transform.localPosition = new Vector3(0f, 2.15f, -5.2f);
-        cameraObject.transform.localRotation = Quaternion.Euler(12f, 0f, 0f);
+        cameraObject.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
 
         Camera camera = cameraObject.AddComponent<Camera>();
-        camera.fieldOfView = 65f;
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(0.055f, 0.075f, 0.09f);
+        camera.fieldOfView = 62f;
         cameraObject.AddComponent<AudioListener>();
 
         player.AddComponent<PlayerAvatarVisual>();
