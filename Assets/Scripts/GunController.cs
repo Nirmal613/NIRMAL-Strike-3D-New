@@ -64,6 +64,8 @@ public class GunController : MonoBehaviour
         if (fpsCamera == null)
             fpsCamera = Camera.main;
 
+        avatarVisual = GetComponent<PlayerAvatarVisual>();
+
         if (fpsCamera != null)
             normalFOV = fpsCamera.fieldOfView;
 
@@ -230,18 +232,32 @@ public class GunController : MonoBehaviour
             new Vector3(0.5f, 0.5f, 0f)
         );
 
-        if (Physics.Raycast(
-            ray,
-            out RaycastHit hit,
-            maxShootDistance,
-            hitMask))
-        {
-            EnemyHealth enemy =
-                hit.collider.GetComponentInParent<EnemyHealth>();
+        // The third-person camera sits behind the player. Ignore the
+        // player's own CharacterController so shots can reach targets.
+        RaycastHit[] hits = Physics.RaycastAll(
+            ray, maxShootDistance, hitMask, QueryTriggerInteraction.Ignore
+        );
 
-            if (enemy != null)
-                enemy.TakeDamage(weapon.damage);
+        float nearestDistance = float.MaxValue;
+        EnemyHealth target = null;
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            RaycastHit candidate = hits[i];
+            if (candidate.collider == null) continue;
+
+            Transform hitRoot = candidate.collider.transform.root;
+            if (hitRoot == transform.root) continue;
+
+            if (candidate.distance < nearestDistance)
+            {
+                nearestDistance = candidate.distance;
+                target = candidate.collider.GetComponentInParent<EnemyHealth>();
+            }
         }
+
+        if (target != null)
+            target.TakeDamage(weapon.damage);
     }
 
     public void Reload()
@@ -312,16 +328,19 @@ public class GunController : MonoBehaviour
     public void StartAiming()
     {
         isAiming = true;
+        if (avatarVisual != null) avatarVisual.SetAiming(true);
     }
 
     public void StopAiming()
     {
         isAiming = false;
+        if (avatarVisual != null) avatarVisual.SetAiming(false);
     }
 
     public void ToggleAim()
     {
         isAiming = !isAiming;
+        if (avatarVisual != null) avatarVisual.SetAiming(isAiming);
     }
 
     public bool IsReloading()
