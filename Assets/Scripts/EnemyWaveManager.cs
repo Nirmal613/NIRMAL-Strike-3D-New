@@ -42,7 +42,9 @@ public class EnemyWaveManager : MonoBehaviour
     {
         waitingForNextWave = true;
 
-        yield return new WaitForSeconds(timeBetweenWaves);
+        // First wave appears immediately after PLAY; later waves keep their delay.
+        if (currentWave > 1)
+            yield return new WaitForSeconds(timeBetweenWaves);
 
         if (GameManager.Instance != null &&
             GameManager.Instance.gameEnded)
