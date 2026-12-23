@@ -18,8 +18,8 @@ public class PlayerAvatarVisual : MonoBehaviour
     {
         // Prefer URP, then a built-in Android-safe fallback.
         Shader s = Shader.Find("Universal Render Pipeline/Lit");
-        if (s == null) s = Shader.Find("Standard");
         if (s == null) s = Shader.Find("Unlit/Color");
+        if (s == null) s = Shader.Find("Standard");
         if (s == null) return null;
         Material m = new Material(s);
         m.color = c;
