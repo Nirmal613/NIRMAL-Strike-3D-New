@@ -109,7 +109,8 @@ public class PlayerMovement : MonoBehaviour
 
             if (touch.phase == TouchPhase.Began)
             {
-                Vector2 joystickCenter = new Vector2(Screen.width * 0.16f, Screen.height - 145f * 0.75f);
+                float uiScale = Mathf.Clamp(Screen.height / 800f, 0.75f, 1.3f);
+                Vector2 joystickCenter = new Vector2(Screen.width * 0.16f, Screen.height - 145f * uiScale);
                 if (touch.position.x < Screen.width * 0.42f &&
                     touch.position.y < Screen.height * 0.48f &&
                     moveFinger == -1 &&
