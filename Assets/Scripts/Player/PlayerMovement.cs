@@ -29,6 +29,8 @@ public class PlayerMovement : MonoBehaviour
     private Vector2 moveInput;
     private Vector2 lookInput;
 
+    public Vector2 MoveInput { get { return moveInput; } }
+
     private bool sprinting;
     private bool jumpRequested;
 
@@ -107,11 +109,14 @@ public class PlayerMovement : MonoBehaviour
 
             if (touch.phase == TouchPhase.Began)
             {
-                if (touch.position.x < Screen.width * 0.5f &&
-                    moveFinger == -1)
+                Vector2 joystickCenter = new Vector2(Screen.width * 0.16f, Screen.height - 145f * 0.75f);
+                if (touch.position.x < Screen.width * 0.42f &&
+                    touch.position.y < Screen.height * 0.48f &&
+                    moveFinger == -1 &&
+                    Vector2.Distance(touch.position, joystickCenter) < 150f)
                 {
                     moveFinger = touch.fingerId;
-                    moveStart = touch.position;
+                    moveStart = joystickCenter;
                 }
                 else if (touch.position.x >= Screen.width * 0.5f &&
                          lookFinger == -1)

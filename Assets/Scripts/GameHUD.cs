@@ -15,6 +15,8 @@ public class GameHUD : MonoBehaviour
     private GUIStyle buttonStyle;
     private GUIStyle fireButtonStyle;
     private GUIStyle panelStyle;
+    private Texture2D joystickOuter;
+    private Texture2D joystickInner;
 
     private bool crouching;
 
@@ -72,6 +74,44 @@ public class GameHUD : MonoBehaviour
         panelStyle = new GUIStyle(GUI.skin.box);
         panelStyle.normal.background = panel;
         panelStyle.normal.textColor = Color.white;
+        joystickOuter = MakeCircleTexture(new Color(0.04f, 0.08f, 0.10f, 0.58f));
+        joystickInner = MakeCircleTexture(new Color(0.72f, 0.82f, 0.84f, 0.78f));
+    }
+
+    Texture2D MakeCircleTexture(Color color)
+    {
+        const int size = 96;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        Vector2 center = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+        float radius = size * 0.48f;
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float distance = Vector2.Distance(new Vector2(x, y), center);
+            float alpha = Mathf.Clamp01(radius - distance + 1f) * color.a;
+            texture.SetPixel(x, y, new Color(color.r, color.g, color.b, alpha));
+        }
+        texture.Apply();
+        return texture;
+    }
+
+    void DrawVirtualJoystick(float scale)
+    {
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (movement == null || joystickOuter == null || joystickInner == null)
+            return;
+        float size = 142f * scale;
+        float centerX = Screen.width * 0.16f;
+        float centerY = Screen.height - 145f * scale;
+        Rect outer = new Rect(centerX - size * 0.5f, centerY - size * 0.5f, size, size);
+        GUI.DrawTexture(outer, joystickOuter);
+        Vector2 offset = movement.MoveInput * (48f * scale);
+        float handleSize = 62f * scale;
+        Rect inner = new Rect(centerX + offset.x - handleSize * 0.5f,
+            centerY - offset.y - handleSize * 0.5f, handleSize, handleSize);
+        GUI.DrawTexture(inner, joystickInner);
+        GUI.Label(new Rect(centerX - 35f * scale, centerY + size * 0.5f + 2f,
+            70f * scale, 22f * scale), "MOVE", labelStyle);
     }
 
     void OnGUI()
@@ -93,6 +133,7 @@ public class GameHUD : MonoBehaviour
 
         DrawPlayerStatus(scale);
         DrawCrosshair(w, h);
+        DrawVirtualJoystick(scale);
         DrawWeaponButtons(h, scale);
         DrawCombatButtons(w, h, scale);
     }
@@ -316,7 +357,7 @@ public class GameHUD : MonoBehaviour
         if (actions != null)
         {
             float leftX = 15f;
-            float jumpY = bottom - 55f * scale;
+            float jumpY = bottom - 205f * scale;
 
             if (GUI.Button(
                 new Rect(
