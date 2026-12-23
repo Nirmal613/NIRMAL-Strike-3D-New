@@ -51,6 +51,7 @@ public class PauseMenu : MonoBehaviour
     void OnGUI()
     {
         SetupStyles();
+        GUI.skin.button = buttonStyle;
 
         float w = Screen.width;
         float h = Screen.height;

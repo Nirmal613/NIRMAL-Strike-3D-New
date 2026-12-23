@@ -82,6 +82,7 @@ public class MainMenu : MonoBehaviour
             return;
 
         SetupStyles();
+        GUI.skin.button = buttonStyle;
 
         float w = Screen.width;
         float h = Screen.height;

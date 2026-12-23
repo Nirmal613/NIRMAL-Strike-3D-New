@@ -82,6 +82,8 @@ public class GameHUD : MonoBehaviour
         if (labelStyle == null)
             CreateStyles();
 
+        GUI.skin.button = buttonStyle;
+
         float w = Screen.width;
         float h = Screen.height;
         float scale = Mathf.Clamp(h / 800f, 0.75f, 1.3f);
