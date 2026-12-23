@@ -222,11 +222,17 @@ public class GameBootstrap : MonoBehaviour
         Light sun = lightObject.AddComponent<Light>();
 
         sun.type = LightType.Directional;
-        sun.intensity = 1.2f;
+        sun.intensity = 1.15f;
+        sun.shadows = LightShadows.Soft;
 
-        lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+        lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
 
         RenderSettings.ambientLight =
-            new Color(0.55f, 0.55f, 0.6f);
+            new Color(0.48f, 0.50f, 0.54f);
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(0.43f, 0.49f, 0.53f);
+        RenderSettings.fogDensity = 0.0035f;
+        QualitySettings.shadowDistance = 55f;
     }
 }
