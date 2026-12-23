@@ -146,7 +146,7 @@ public class GameBootstrap : MonoBehaviour
 
     void CreatePlayer()
     {
-        GameObject player = new GameObject("FPS Player");
+        GameObject player = new GameObject("Third Person Player");
         player.tag = "Player";
         player.transform.position = new Vector3(0f, 1.1f, -15f);
 
@@ -157,15 +157,17 @@ public class GameBootstrap : MonoBehaviour
         controller.radius = 0.4f;
         controller.center = Vector3.zero;
 
-        GameObject cameraObject = new GameObject("FPS Camera");
+        GameObject cameraObject = new GameObject("Third Person Camera");
         cameraObject.tag = "MainCamera";
         cameraObject.transform.SetParent(player.transform);
-        cameraObject.transform.localPosition = new Vector3(0f, 0.65f, 0f);
-        cameraObject.transform.localRotation = Quaternion.identity;
+        cameraObject.transform.localPosition = new Vector3(0f, 2.15f, -5.2f);
+        cameraObject.transform.localRotation = Quaternion.Euler(12f, 0f, 0f);
 
         Camera camera = cameraObject.AddComponent<Camera>();
-        camera.fieldOfView = 75f;
+        camera.fieldOfView = 65f;
         cameraObject.AddComponent<AudioListener>();
+
+        player.AddComponent<PlayerAvatarVisual>();
 
         PlayerMovement movement = player.AddComponent<PlayerMovement>();
         movement.playerCamera = cameraObject.transform;
