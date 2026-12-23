@@ -117,17 +117,51 @@ public class GameBootstrap : MonoBehaviour
                     new Vector3(Random.Range(7f, 10f),
                         height, Random.Range(7f, 10f));
 
+                float concreteShade = Random.Range(0.38f, 0.58f);
                 Material buildingMaterial = MakeMaterial(
-                    new Color(
-                        Random.Range(0.25f, 0.65f),
-                        Random.Range(0.25f, 0.65f),
-                        Random.Range(0.3f, 0.7f)
-                    )
+                    new Color(concreteShade, concreteShade * 0.98f,
+                        concreteShade * 0.94f)
                 );
 
                 if (buildingMaterial != null)
-                    building.GetComponent<Renderer>().material =
-                        buildingMaterial;
+                    building.GetComponent<Renderer>().material = buildingMaterial;
+
+                AddBuildingWindows(building.transform, x, height,
+                    building.transform.localScale.z);
+            }
+        }
+    }
+
+    void AddBuildingWindows(Transform building, int blockX,
+        float buildingHeight, float buildingDepth)
+    {
+        Shader shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null) return;
+
+        Material glass = new Material(shader);
+        glass.color = new Color(0.10f, 0.19f, 0.23f);
+
+        float faceX = building.position.x +
+            (blockX > 0 ? -1f : 1f) * (building.localScale.x * 0.5f + 0.035f);
+
+        int floors = Mathf.Clamp(Mathf.FloorToInt(buildingHeight / 3.2f), 2, 7);
+        for (int floor = 0; floor < floors; floor++)
+        {
+            float y = 1.9f + floor * 3.1f;
+            if (y > buildingHeight - 0.7f) break;
+
+            for (int window = -1; window <= 1; window++)
+            {
+                GameObject pane = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                pane.name = "Building Window";
+                pane.transform.position = new Vector3(
+                    faceX, y, building.position.z + window * (buildingDepth * 0.25f));
+                pane.transform.localScale = new Vector3(0.07f, 1.15f, 1.0f);
+                Renderer renderer = pane.GetComponent<Renderer>();
+                if (renderer != null) renderer.material = glass;
+                Collider collider = pane.GetComponent<Collider>();
+                if (collider != null) Destroy(collider);
             }
         }
     }
