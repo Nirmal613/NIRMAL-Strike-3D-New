@@ -1,4 +1,3 @@
-
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -16,6 +15,10 @@ public static class AndroidBuildSettings
     [MenuItem("NIRMAL STRIKE 3D/Build Android APK")]
     public static void BuildAPK()
     {
+        // Explicitly target a modern Android SDK so recent Android versions
+        // do not reject the APK as being built for an obsolete Android release.
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
+
         string[] scenes =
         {
             "Assets/Scenes/MainMenu.unity",
@@ -46,6 +49,6 @@ public static class AndroidBuildSettings
         if (report.summary.result != BuildResult.Succeeded)
             throw new System.Exception("Android APK build failed: " + report.summary.result);
 
-        Debug.Log("APK created successfully!");
+        Debug.Log("APK created successfully with Android target API 35!");
     }
 }
