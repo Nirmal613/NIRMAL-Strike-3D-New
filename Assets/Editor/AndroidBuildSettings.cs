@@ -1,8 +1,8 @@
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using System;
 using System.IO;
-using System.Collections.Generic;
 using UnityEngine.Rendering;
 
 public static class AndroidBuildSettings
@@ -15,23 +15,49 @@ public static class AndroidBuildSettings
         BuildAPK();
     }
 
-    // Runtime-created materials have no scene/material asset reference. Android
-    // shader stripping can therefore remove Standard and render every surface pink.
-    // Keep the fallback shaders in the player build before BuildPipeline runs.
+    // Runtime-created materials have no scene/material asset reference. Preserve
+    // fallback shaders in GraphicsSettings so Android shader stripping keeps them.
     static void EnsureRuntimeShadersIncluded()
     {
-        var included = new List<Shader>(GraphicsSettings.alwaysIncludedShaders);
+        UnityEngine.Object[] settingsAssets =
+            AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset");
+        if (settingsAssets == null || settingsAssets.Length == 0)
+            throw new Exception("Could not load ProjectSettings/GraphicsSettings.asset.");
+
+        SerializedObject graphicsSettings = new SerializedObject(settingsAssets[0]);
+        SerializedProperty includedShaders =
+            graphicsSettings.FindProperty("m_AlwaysIncludedShaders");
+        if (includedShaders == null || !includedShaders.isArray)
+            throw new Exception("Always Included Shaders setting was not found.");
+
         string[] required = { "Standard", "Unlit/Color" };
         foreach (string shaderName in required)
         {
             Shader shader = Shader.Find(shaderName);
             if (shader == null)
-                throw new System.Exception("Required runtime shader not found: " + shaderName);
-            if (!included.Contains(shader)) included.Add(shader);
+                throw new Exception("Required runtime shader not found: " + shaderName);
+
+            bool alreadyIncluded = false;
+            for (int i = 0; i < includedShaders.arraySize; i++)
+            {
+                if (includedShaders.GetArrayElementAtIndex(i).objectReferenceValue == shader)
+                {
+                    alreadyIncluded = true;
+                    break;
+                }
+            }
+
+            if (!alreadyIncluded)
+            {
+                int index = includedShaders.arraySize;
+                includedShaders.InsertArrayElementAtIndex(index);
+                includedShaders.GetArrayElementAtIndex(index).objectReferenceValue = shader;
+            }
         }
-        GraphicsSettings.alwaysIncludedShaders = included.ToArray();
+
+        graphicsSettings.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();
-        Debug.Log("Runtime fallback shaders added to Always Included Shaders.");
+        Debug.Log("Runtime fallback shaders preserved in GraphicsSettings.");
     }
 
     [MenuItem("NIRMAL STRIKE 3D/Build Android APK")]
@@ -52,7 +78,7 @@ public static class AndroidBuildSettings
             if (!File.Exists(scene))
             {
                 Debug.LogError("Missing scene: " + scene);
-                throw new System.Exception("Scene generation failed.");
+                throw new Exception("Scene generation failed.");
             }
         }
 
@@ -69,7 +95,7 @@ public static class AndroidBuildSettings
         BuildReport report = BuildPipeline.BuildPlayer(options);
 
         if (report.summary.result != BuildResult.Succeeded)
-            throw new System.Exception("Android APK build failed: " + report.summary.result);
+            throw new Exception("Android APK build failed: " + report.summary.result);
 
         Debug.Log("APK created successfully with Android target API 35!");
     }
