@@ -7,10 +7,10 @@ public class EnemySpawner : MonoBehaviour
     public static EnemySpawner Instance;
 
     [Min(1)] public int enemyCount = 5;
-    [Min(5f)] public float spawnRadius = 40f;
+    [Min(5f)] public float spawnRadius = 28f;
     [Min(0.1f)] public float respawnDelay = 3f;
     public float spawnHeight = 0.1f;
-    public float minimumSpawnDistance = 18f;
+    public float minimumSpawnDistance = 9f;
     public Transform player;
 
     private int nextEnemyId = 1;
