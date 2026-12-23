@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Procedural third-person soldier with lightweight runtime locomotion animation.
+// Procedural third-person soldier with lightweight runtime locomotion animation.\n// Animation is intentionally code-driven to avoid large rig assets on mobile.
 public class PlayerAvatarVisual : MonoBehaviour
 {
     Material uniform, vest, skin, dark, metal;
