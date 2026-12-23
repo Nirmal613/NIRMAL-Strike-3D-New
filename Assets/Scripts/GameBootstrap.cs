@@ -145,13 +145,13 @@ public class GameBootstrap : MonoBehaviour
         float faceX = building.position.x +
             (blockX > 0 ? -1f : 1f) * (building.localScale.x * 0.5f + 0.035f);
 
-        int floors = Mathf.Clamp(Mathf.FloorToInt(buildingHeight / 3.2f), 2, 7);
+        int floors = Mathf.Clamp(Mathf.FloorToInt(buildingHeight / 3.2f), 2, 4);
         for (int floor = 0; floor < floors; floor++)
         {
             float y = 1.9f + floor * 3.1f;
             if (y > buildingHeight - 0.7f) break;
 
-            for (int window = -1; window <= 1; window++)
+            for (int window = -1; window <= 1; window += 2)
             {
                 GameObject pane = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 pane.name = "Building Window";
@@ -159,7 +159,7 @@ public class GameBootstrap : MonoBehaviour
                     faceX, y, building.position.z + window * (buildingDepth * 0.25f));
                 pane.transform.localScale = new Vector3(0.07f, 1.15f, 1.0f);
                 Renderer renderer = pane.GetComponent<Renderer>();
-                if (renderer != null) renderer.material = glass;
+                if (renderer != null) renderer.sharedMaterial = glass;
                 Collider collider = pane.GetComponent<Collider>();
                 if (collider != null) Destroy(collider);
             }
