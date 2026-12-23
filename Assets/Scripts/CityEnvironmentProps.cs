@@ -18,7 +18,8 @@ public class CityEnvironmentProps : MonoBehaviour
         CreateShops();
         CreateTrafficSignals();
         CreateBenches();
-        CreateDustbins();\n        CreateParkedCars();
+        CreateDustbins();
+        CreateParkedCars();
     }
 
     Material MakeMaterial(Color color)
