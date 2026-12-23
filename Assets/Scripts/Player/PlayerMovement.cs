@@ -12,7 +12,7 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Camera")]
     public Transform playerCamera;
-    public float lookSensitivity = 0.15f;
+    public float lookSensitivity = 0.12f;
     public float maxLookAngle = 80f;
 
     [Header("Touch Controls")]
@@ -21,7 +21,7 @@ public class PlayerMovement : MonoBehaviour
 
     private CharacterController controller;
     private Vector3 velocity;
-    private float cameraPitch = 18f;
+    private float cameraPitch = 12f;
 
     private int moveFinger = -1;
     private int lookFinger = -1;
