@@ -1,8 +1,10 @@
-
 name: NIRMAL Strike 3D Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - third-person-3d-upgrade-check2
 
 jobs:
   build:
