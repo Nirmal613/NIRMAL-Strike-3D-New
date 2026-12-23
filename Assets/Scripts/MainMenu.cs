@@ -14,6 +14,8 @@ public class MainMenu : MonoBehaviour
     private GUIStyle headingStyle;
     private GUIStyle infoStyle;
     private GUIStyle buttonStyle;
+    private GUIStyle backgroundStyle;
+    private GUIStyle panelStyle;
 
     void Start()
     {
@@ -21,6 +23,14 @@ public class MainMenu : MonoBehaviour
 
         if (MissionManager.Instance != null)
             selectedMission = MissionManager.Instance.currentMission;
+    }
+
+    Texture2D MakeUiTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+        return texture;
     }
 
     void SetupStyles()
@@ -45,9 +55,25 @@ public class MainMenu : MonoBehaviour
         infoStyle.alignment = TextAnchor.MiddleCenter;
         infoStyle.normal.textColor = Color.white;
 
+        Texture2D dark = MakeUiTexture(new Color(0.025f, 0.045f, 0.065f, 0.97f));
+        Texture2D panel = MakeUiTexture(new Color(0.055f, 0.085f, 0.11f, 0.96f));
+        Texture2D button = MakeUiTexture(new Color(0.10f, 0.19f, 0.24f, 1f));
+        Texture2D hover = MakeUiTexture(new Color(0.16f, 0.31f, 0.36f, 1f));
+        backgroundStyle = new GUIStyle();
+        backgroundStyle.normal.background = dark;
+        panelStyle = new GUIStyle(GUI.skin.box);
+        panelStyle.normal.background = panel;
+        panelStyle.border = new RectOffset(14, 14, 14, 14);
         buttonStyle = new GUIStyle(GUI.skin.button);
-        buttonStyle.fontSize = 19;
+        buttonStyle.fontSize = Mathf.Clamp(Screen.height / 38, 17, 24);
         buttonStyle.fontStyle = FontStyle.Bold;
+        buttonStyle.alignment = TextAnchor.MiddleCenter;
+        buttonStyle.normal.background = button;
+        buttonStyle.hover.background = hover;
+        buttonStyle.active.background = hover;
+        buttonStyle.normal.textColor = Color.white;
+        buttonStyle.hover.textColor = new Color(1f, 0.86f, 0.45f);
+        buttonStyle.padding = new RectOffset(10, 10, 8, 8);
     }
 
     void OnGUI()
@@ -60,7 +86,7 @@ public class MainMenu : MonoBehaviour
         float w = Screen.width;
         float h = Screen.height;
 
-        GUI.Box(new Rect(0, 0, w, h), "");
+        GUI.Box(new Rect(0, 0, w, h), "", backgroundStyle);
 
         GUI.Label(
             new Rect(10, h * 0.07f, w - 20, 65),
@@ -89,8 +115,9 @@ public class MainMenu : MonoBehaviour
         float bh = 55f;
         float x = (w - bw) / 2f;
         float y = h * 0.32f;
+        GUI.Box(new Rect(x - 22f, y - 35f, bw + 44f, 330f), "", panelStyle);
 
-        if (GUI.Button(new Rect(x, y, bw, bh), "PLAY", buttonStyle))
+        if (GUI.Button(new Rect(x, y, bw, bh), "▶  PLAY", buttonStyle))
             StartSelectedMission();
 
         if (GUI.Button(new Rect(x, y + 70, bw, bh), "MISSIONS", buttonStyle))
@@ -293,7 +320,7 @@ public class MainMenu : MonoBehaviour
 
             if (GUI.Button(
                 new Rect(0, i * rowHeight, w - 70, 75),
-                label))
+                label, buttonStyle))
             {
                 selectedMission = i;
             }
@@ -304,14 +331,14 @@ public class MainMenu : MonoBehaviour
 
         if (GUI.Button(
             new Rect(w / 2 - 110, h - 75, 220, 55),
-            "START MISSION"))
+            "START MISSION", buttonStyle))
         {
             StartSelectedMission();
         }
 
         if (GUI.Button(
             new Rect(15, h - 75, 90, 55),
-            "BACK"))
+            "BACK", buttonStyle))
         {
             missionSelectOpen = false;
         }
