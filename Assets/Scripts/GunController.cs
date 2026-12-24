@@ -38,6 +38,7 @@ public class GunController : MonoBehaviour
     private Coroutine reloadRoutine;
     private Coroutine muzzleRoutine;
     private PlayerAvatarVisual avatarVisual;
+    private PlayerMovement playerMovement;
     private LineRenderer bulletTracer;
     private Material tracerMaterial;
     private Coroutine tracerRoutine;
@@ -68,6 +69,7 @@ public class GunController : MonoBehaviour
             fpsCamera = Camera.main;
 
         avatarVisual = GetComponent<PlayerAvatarVisual>();
+        playerMovement = GetComponent<PlayerMovement>();
 
         if (fpsCamera != null)
             normalFOV = fpsCamera.fieldOfView;
@@ -393,18 +395,21 @@ public class GunController : MonoBehaviour
     {
         isAiming = true;
         if (avatarVisual != null) avatarVisual.SetAiming(true);
+        if (playerMovement != null) playerMovement.SetAiming(true);
     }
 
     public void StopAiming()
     {
         isAiming = false;
         if (avatarVisual != null) avatarVisual.SetAiming(false);
+        if (playerMovement != null) playerMovement.SetAiming(false);
     }
 
     public void ToggleAim()
     {
         isAiming = !isAiming;
         if (avatarVisual != null) avatarVisual.SetAiming(isAiming);
+        if (playerMovement != null) playerMovement.SetAiming(isAiming);
     }
 
     public bool IsReloading()
