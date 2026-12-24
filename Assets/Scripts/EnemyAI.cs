@@ -133,15 +133,25 @@ public class EnemyAI : MonoBehaviour
     bool IsBlocked(Vector3 direction, float distance)
     {
         Vector3 origin = transform.position + Vector3.up * 1f;
-        if (Physics.SphereCast(
-            origin, obstacleCheckRadius, direction, out RaycastHit hit,
-            distance, ~0, QueryTriggerInteraction.Ignore))
+        RaycastHit[] hits = Physics.SphereCastAll(
+            origin, obstacleCheckRadius, direction, distance,
+            ~0, QueryTriggerInteraction.Ignore);
+
+        float nearestObstacle = distance + 0.01f;
+        bool blocked = false;
+        for (int i = 0; i < hits.Length; i++)
         {
-            if (IsPlayerCollider(hit.collider) || IsOwnCollider(hit.collider))
-                return false;
-            return true;
+            Collider hitCollider = hits[i].collider;
+            if (hitCollider == null || IsPlayerCollider(hitCollider) || IsOwnCollider(hitCollider))
+                continue;
+
+            if (hits[i].distance < nearestObstacle)
+            {
+                nearestObstacle = hits[i].distance;
+                blocked = true;
+            }
         }
-        return false;
+        return blocked;
     }
 
     bool CanMove(Vector3 direction, float distance)
