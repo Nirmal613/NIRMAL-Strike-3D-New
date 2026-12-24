@@ -20,7 +20,13 @@ public class GameManager : MonoBehaviour
     private GUIStyle gameOverStyle;
     private GUIStyle buttonStyle;
 
-    private bool stylesInitialized = false;\n\n    private Texture2D MakeUiTexture(Color color)\n    {\n        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);\n        texture.SetPixel(0, 0, color); texture.Apply(); return texture;\n    }
+    private bool stylesInitialized = false;
+
+    private Texture2D MakeUiTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+        texture.SetPixel(0, 0, color); texture.Apply(); return texture;
+    }
 
     void Awake()
     {
@@ -147,7 +153,11 @@ public class GameManager : MonoBehaviour
 
         buttonStyle = new GUIStyle(GUI.skin.button);
         buttonStyle.fontSize = fontSize;
-        buttonStyle.fontStyle = FontStyle.Bold;\n        buttonStyle.alignment = TextAnchor.MiddleCenter;\n        buttonStyle.normal.textColor = Color.white;\n        buttonStyle.normal.background = MakeUiTexture(new Color(0.08f, 0.42f, 0.48f, 0.98f));\n        buttonStyle.hover.background = MakeUiTexture(new Color(0.12f, 0.62f, 0.55f, 1f));
+        buttonStyle.fontStyle = FontStyle.Bold;
+        buttonStyle.alignment = TextAnchor.MiddleCenter;
+        buttonStyle.normal.textColor = Color.white;
+        buttonStyle.normal.background = MakeUiTexture(new Color(0.08f, 0.42f, 0.48f, 0.98f));
+        buttonStyle.hover.background = MakeUiTexture(new Color(0.12f, 0.62f, 0.55f, 1f));
 
         stylesInitialized = true;
     }
