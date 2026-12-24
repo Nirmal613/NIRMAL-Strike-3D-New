@@ -38,6 +38,9 @@ public class GunController : MonoBehaviour
     private Coroutine reloadRoutine;
     private Coroutine muzzleRoutine;
     private PlayerAvatarVisual avatarVisual;
+    private LineRenderer bulletTracer;
+    private Material tracerMaterial;
+    private Coroutine tracerRoutine;
 
     private Material gunMaterial;
     private Material metalMaterial;
@@ -258,6 +261,67 @@ public class GunController : MonoBehaviour
 
         if (target != null)
             target.TakeDamage(weapon.damage);
+
+        Vector3 tracerStart = transform.position + Vector3.up * 1.35f + transform.forward * 0.45f;
+        Vector3 tracerEnd = nearestDistance < maxShootDistance
+            ? ray.GetPoint(nearestDistance)
+            : ray.GetPoint(maxShootDistance);
+        ShowBulletTracer(tracerStart, tracerEnd);
+    }
+
+    void ShowBulletTracer(Vector3 start, Vector3 end)
+    {
+        if (bulletTracer == null)
+        {
+            GameObject tracerObject = new GameObject("Visible Bullet Tracer");
+            bulletTracer = tracerObject.AddComponent<LineRenderer>();
+            bulletTracer.useWorldSpace = true;
+            bulletTracer.positionCount = 2;
+            bulletTracer.startWidth = 0.035f;
+            bulletTracer.endWidth = 0.008f;
+            bulletTracer.numCapVertices = 2;
+            bulletTracer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            bulletTracer.receiveShadows = false;
+
+            Shader shader = Shader.Find("Sprites/Default");
+            if (shader == null) shader = Shader.Find("Unlit/Color");
+            if (shader != null)
+            {
+                tracerMaterial = new Material(shader);
+                tracerMaterial.color = new Color(1f, 0.72f, 0.18f, 1f);
+                bulletTracer.material = tracerMaterial;
+            }
+            bulletTracer.startColor = new Color(1f, 0.82f, 0.32f, 1f);
+            bulletTracer.endColor = new Color(1f, 0.35f, 0.06f, 0.75f);
+            bulletTracer.enabled = false;
+        }
+
+        if (tracerRoutine != null) StopCoroutine(tracerRoutine);
+        tracerRoutine = StartCoroutine(BulletTracerRoutine(start, end));
+    }
+
+    IEnumerator BulletTracerRoutine(Vector3 start, Vector3 end)
+    {
+        bulletTracer.enabled = true;
+        float distance = Vector3.Distance(start, end);
+        float duration = Mathf.Clamp(distance / 900f, 0.035f, 0.11f);
+        float elapsed = 0f;
+        bulletTracer.SetPosition(0, start);
+        bulletTracer.SetPosition(1, start);
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float progress = Mathf.Clamp01(elapsed / duration);
+            bulletTracer.SetPosition(0, start);
+            bulletTracer.SetPosition(1, Vector3.Lerp(start, end, progress));
+            yield return null;
+        }
+
+        bulletTracer.SetPosition(1, end);
+        yield return new WaitForSeconds(0.035f);
+        bulletTracer.enabled = false;
+        tracerRoutine = null;
     }
 
     public void Reload()
