@@ -1,21 +1,20 @@
-
 using UnityEngine;
 
 public class EnemyAI : MonoBehaviour
 {
     [Header("Movement")]
-    public float moveSpeed = 2.8f;
-    public float rotationSpeed = 7f;
-    public float attackDistance = 2.2f;
-    public float detectionDistance = 65f;
+    public float moveSpeed = 2.4f;
+    public float rotationSpeed = 6f;
+    public float attackDistance = 2.4f;
+    public float detectionDistance = 48f;
 
     [Header("Obstacle Avoidance")]
     public float obstacleCheckDistance = 2.2f;
     public float obstacleCheckRadius = 0.32f;
 
     [Header("Attack")]
-    public float attackDamage = 10f;
-    public float attackDelay = 1.5f;
+    public float attackDamage = 4f;
+    public float attackDelay = 2.2f;
 
     [Header("Target")]
     public string playerObjectName = "Third Person Player";
@@ -33,8 +32,7 @@ public class EnemyAI : MonoBehaviour
 
     void Update()
     {
-        if (GameManager.Instance != null &&
-            GameManager.Instance.gameEnded)
+        if (GameManager.Instance != null && GameManager.Instance.gameEnded)
         {
             IsMoving = false;
             return;
@@ -48,7 +46,6 @@ public class EnemyAI : MonoBehaviour
 
         Vector3 direction = player.position - transform.position;
         direction.y = 0f;
-
         float distance = direction.magnitude;
 
         if (distance > detectionDistance)
@@ -60,12 +57,9 @@ public class EnemyAI : MonoBehaviour
         if (distance <= attackDistance && HasLineOfSight())
         {
             IsMoving = false;
-
             FaceTarget(direction);
-
             if (Time.time >= nextAttackTime)
                 AttackPlayer();
-
             return;
         }
 
@@ -76,8 +70,7 @@ public class EnemyAI : MonoBehaviour
         }
 
         Vector3 desiredDirection = direction.normalized;
-        Vector3 movementDirection =
-            GetAvoidanceDirection(desiredDirection);
+        Vector3 movementDirection = GetAvoidanceDirection(desiredDirection);
 
         if (movementDirection.sqrMagnitude < 0.01f)
         {
@@ -86,7 +79,6 @@ public class EnemyAI : MonoBehaviour
         }
 
         FaceTarget(movementDirection);
-
         float step = moveSpeed * Time.deltaTime;
 
         if (CanMove(movementDirection, step + 0.1f))
@@ -103,21 +95,14 @@ public class EnemyAI : MonoBehaviour
     void FindPlayer()
     {
         GameObject target = GameObject.Find(playerObjectName);
-
-        if (target == null)
-            return;
-
-        SetTarget(target.transform);
+        if (target != null)
+            SetTarget(target.transform);
     }
 
     public void SetTarget(Transform target)
     {
         player = target;
-
-        playerHealth = player != null
-            ? player.GetComponent<PlayerHealth>()
-            : null;
-
+        playerHealth = player != null ? player.GetComponent<PlayerHealth>() : null;
         if (playerHealth == null && player != null)
             playerHealth = player.GetComponentInParent<PlayerHealth>();
     }
@@ -125,57 +110,37 @@ public class EnemyAI : MonoBehaviour
     void FaceTarget(Vector3 direction)
     {
         direction.y = 0f;
+        if (direction.sqrMagnitude < 0.001f) return;
 
-        if (direction.sqrMagnitude < 0.001f)
-            return;
-
-        Quaternion targetRotation =
-            Quaternion.LookRotation(direction);
-
+        Quaternion targetRotation = Quaternion.LookRotation(direction);
         transform.rotation = Quaternion.Slerp(
-            transform.rotation,
-            targetRotation,
-            rotationSpeed * Time.deltaTime
+            transform.rotation, targetRotation, rotationSpeed * Time.deltaTime
         );
     }
 
     bool IsPlayerCollider(Collider col)
     {
-        if (col == null || player == null)
-            return false;
-
-        return col.transform == player ||
-               col.transform.IsChildOf(player);
+        if (col == null || player == null) return false;
+        return col.transform == player || col.transform.IsChildOf(player);
     }
 
     bool IsOwnCollider(Collider col)
     {
         return col != null &&
-               (col.transform == transform ||
-                col.transform.IsChildOf(transform));
+            (col.transform == transform || col.transform.IsChildOf(transform));
     }
 
     bool IsBlocked(Vector3 direction, float distance)
     {
-        Vector3 origin =
-            transform.position + Vector3.up * 1f;
-
+        Vector3 origin = transform.position + Vector3.up * 1f;
         if (Physics.SphereCast(
-            origin,
-            obstacleCheckRadius,
-            direction,
-            out RaycastHit hit,
-            distance,
-            ~0,
-            QueryTriggerInteraction.Ignore))
+            origin, obstacleCheckRadius, direction, out RaycastHit hit,
+            distance, ~0, QueryTriggerInteraction.Ignore))
         {
-            if (IsPlayerCollider(hit.collider) ||
-                IsOwnCollider(hit.collider))
+            if (IsPlayerCollider(hit.collider) || IsOwnCollider(hit.collider))
                 return false;
-
             return true;
         }
-
         return false;
     }
 
@@ -189,76 +154,37 @@ public class EnemyAI : MonoBehaviour
         if (!IsBlocked(desired, obstacleCheckDistance))
             return desired;
 
-        Vector3 left =
-            Vector3.Cross(Vector3.up, desired).normalized;
-
+        Vector3 left = Vector3.Cross(Vector3.up, desired).normalized;
         Vector3 right = -left;
-
-        bool leftClear =
-            CanMove(left, obstacleCheckDistance);
-
-        bool rightClear =
-            CanMove(right, obstacleCheckDistance);
+        bool leftClear = CanMove(left, obstacleCheckDistance);
+        bool rightClear = CanMove(right, obstacleCheckDistance);
 
         if (leftClear && rightClear)
-        {
-            float leftScore =
-                Vector3.Dot(left, desired);
+            return Vector3.Dot(left, desired) >= Vector3.Dot(right, desired) ? left : right;
+        if (leftClear) return left;
+        if (rightClear) return right;
 
-            float rightScore =
-                Vector3.Dot(right, desired);
-
-            return leftScore >= rightScore ? left : right;
-        }
-
-        if (leftClear)
-            return left;
-
-        if (rightClear)
-            return right;
-
-        Vector3 leftDiagonal =
-            (desired + left * 1.5f).normalized;
-
-        Vector3 rightDiagonal =
-            (desired + right * 1.5f).normalized;
-
-        if (CanMove(leftDiagonal, obstacleCheckDistance))
-            return leftDiagonal;
-
-        if (CanMove(rightDiagonal, obstacleCheckDistance))
-            return rightDiagonal;
-
+        Vector3 leftDiagonal = (desired + left * 1.5f).normalized;
+        Vector3 rightDiagonal = (desired + right * 1.5f).normalized;
+        if (CanMove(leftDiagonal, obstacleCheckDistance)) return leftDiagonal;
+        if (CanMove(rightDiagonal, obstacleCheckDistance)) return rightDiagonal;
         return Vector3.zero;
     }
 
     bool HasLineOfSight()
     {
-        if (player == null)
-            return false;
+        if (player == null) return false;
 
-        Vector3 origin =
-            transform.position + Vector3.up * 1.2f;
-
-        Vector3 targetPoint =
-            player.position + Vector3.up * 1f;
-
+        Vector3 origin = transform.position + Vector3.up * 1.2f;
+        Vector3 targetPoint = player.position + Vector3.up * 1f;
         Vector3 direction = targetPoint - origin;
         float distance = direction.magnitude;
-
-        if (distance <= 0.01f)
-            return true;
+        if (distance <= 0.01f) return true;
 
         if (Physics.Raycast(
-            origin,
-            direction.normalized,
-            out RaycastHit hit,
-            distance,
-            ~0,
-            QueryTriggerInteraction.Ignore))
-        {
+            origin, direction.normalized, out RaycastHit hit, distance,
+            ~0, QueryTriggerInteraction.Ignore))
             return IsPlayerCollider(hit.collider);
-        }
 
         return true;
     }
@@ -271,11 +197,7 @@ public class EnemyAI : MonoBehaviour
             return;
         }
 
-        nextAttackTime =
-            Time.time + Mathf.Max(0.2f, attackDelay);
-
-        playerHealth.TakeDamage(
-            Mathf.Max(0f, attackDamage)
-        );
+        nextAttackTime = Time.time + Mathf.Max(0.2f, attackDelay);
+        playerHealth.TakeDamage(Mathf.Max(0f, attackDamage));
     }
 }
