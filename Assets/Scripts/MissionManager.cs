@@ -100,7 +100,7 @@ public class MissionManager : MonoBehaviour
             unlockedMission, 1, missions.Length
         );
 
-        LoadMission(0);
+        // Preserve the selected mission after scene reload.\n        LoadMission(Mathf.Clamp(currentMission, 0, missions.Length - 1));
     }
 
     void Update()
