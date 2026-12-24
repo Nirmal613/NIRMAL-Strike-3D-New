@@ -63,8 +63,13 @@ public static class AndroidBuildSettings
     [MenuItem("NIRMAL STRIKE 3D/Build Android APK")]
     public static void BuildAPK()
     {
-        // Explicitly target a modern Android SDK so recent Android versions
-        // do not reject the APK as being built for an obsolete Android release.
+        // A third-person shooter uses a proper landscape layout on phones.
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
 
         string[] scenes =
