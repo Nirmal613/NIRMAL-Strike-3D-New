@@ -35,6 +35,7 @@ public class PlayerMovement : MonoBehaviour
 
     private bool sprinting;
     private bool jumpRequested;
+    private bool aiming;
 
     void Start()
     {
@@ -102,10 +103,9 @@ public class PlayerMovement : MonoBehaviour
         if (playerCamera == null)
             return;
 
-        Vector3 pivot = transform.position + Vector3.up * 1.45f;
-        Vector3 desired = transform.TransformPoint(
-            new Vector3(0f, cameraHeight, -cameraDistance)
-        );
+        Vector3 shoulderOffset = aiming ? new Vector3(0.78f, 1.88f, -3.75f) : new Vector3(0.62f, 2.05f, -4.8f);
+        Vector3 pivot = transform.position + transform.right * 0.32f + Vector3.up * 1.48f;
+        Vector3 desired = transform.TransformPoint(shoulderOffset);
         Vector3 direction = desired - pivot;
         float distance = direction.magnitude;
 
@@ -201,6 +201,11 @@ public class PlayerMovement : MonoBehaviour
         cameraPitch -= lookInput.y * lookSensitivity;
         cameraPitch = Mathf.Clamp(cameraPitch, -maxLookAngle, maxLookAngle);
         playerCamera.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
+    }
+
+    public void SetAiming(bool value)
+    {
+        aiming = value;
     }
 
     public void Jump()
