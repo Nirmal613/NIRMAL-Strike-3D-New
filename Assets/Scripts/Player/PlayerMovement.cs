@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(CharacterController))]
@@ -14,6 +13,9 @@ public class PlayerMovement : MonoBehaviour
     public Transform playerCamera;
     public float lookSensitivity = 0.12f;
     public float maxLookAngle = 80f;
+    public float cameraDistance = 5.2f;
+    public float cameraHeight = 2.2f;
+    public float cameraCollisionRadius = 0.22f;
 
     [Header("Touch Controls")]
     public float joystickRadius = 100f;
@@ -41,7 +43,6 @@ public class PlayerMovement : MonoBehaviour
         if (playerCamera == null && Camera.main != null)
             playerCamera = Camera.main.transform;
 
-        // Start with a downward third-person angle so the player stays in frame.
         if (playerCamera != null)
             playerCamera.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
     }
@@ -70,10 +71,7 @@ public class PlayerMovement : MonoBehaviour
             );
         }
 
-        if (Input.GetKey(KeyCode.LeftShift))
-            sprinting = true;
-        else
-            sprinting = false;
+        sprinting = Input.GetKey(KeyCode.LeftShift);
 
         if (Input.GetKeyDown(KeyCode.Space))
             Jump();
@@ -99,6 +97,50 @@ public class PlayerMovement : MonoBehaviour
         HandleCameraLook();
     }
 
+    void LateUpdate()
+    {
+        if (playerCamera == null)
+            return;
+
+        Vector3 pivot = transform.position + Vector3.up * 1.45f;
+        Vector3 desired = transform.TransformPoint(
+            new Vector3(0f, cameraHeight, -cameraDistance)
+        );
+        Vector3 direction = desired - pivot;
+        float distance = direction.magnitude;
+
+        if (distance > 0.01f)
+        {
+            RaycastHit[] hits = Physics.SphereCastAll(
+                pivot,
+                cameraCollisionRadius,
+                direction.normalized,
+                distance,
+                ~0,
+                QueryTriggerInteraction.Ignore
+            );
+
+            float nearest = distance;
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null)
+                    continue;
+
+                Transform hitTransform = hit.collider.transform;
+                if (hitTransform == transform || hitTransform.IsChildOf(transform))
+                    continue;
+
+                if (hit.distance < nearest)
+                    nearest = hit.distance;
+            }
+
+            if (nearest < distance)
+                desired = pivot + direction.normalized * Mathf.Max(0.65f, nearest - 0.28f);
+        }
+
+        playerCamera.position = desired;
+    }
+
     void HandleTouchInput()
     {
         moveInput = Vector2.zero;
@@ -110,7 +152,6 @@ public class PlayerMovement : MonoBehaviour
             if (touch.phase == TouchPhase.Began)
             {
                 float uiScale = Mathf.Clamp(Screen.height / 800f, 0.75f, 1.3f);
-                // Touch coordinates use a bottom-left origin; the HUD joystick sits 145px above the bottom.
                 Vector2 joystickCenter = new Vector2(Screen.width * 0.16f, 145f * uiScale);
                 if (touch.position.x < Screen.width * 0.42f &&
                     touch.position.y < Screen.height * 0.48f &&
@@ -155,18 +196,11 @@ public class PlayerMovement : MonoBehaviour
     {
         if (playerCamera == null) return;
 
-        transform.Rotate(
-            Vector3.up,
-            lookInput.x * lookSensitivity
-        );
+        transform.Rotate(Vector3.up, lookInput.x * lookSensitivity);
 
         cameraPitch -= lookInput.y * lookSensitivity;
-        cameraPitch = Mathf.Clamp(
-            cameraPitch, -maxLookAngle, maxLookAngle
-        );
-
-        playerCamera.localRotation =
-            Quaternion.Euler(cameraPitch, 0f, 0f);
+        cameraPitch = Mathf.Clamp(cameraPitch, -maxLookAngle, maxLookAngle);
+        playerCamera.localRotation = Quaternion.Euler(cameraPitch, 0f, 0f);
     }
 
     public void Jump()
