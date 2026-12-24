@@ -3,8 +3,8 @@ using UnityEngine;
 public class PlayerDamageEffect : MonoBehaviour
 {
     public static PlayerDamageEffect Instance;
-    public float effectDuration = 0.4f;
-    public float maxAlpha = 0.4f;
+    public float effectDuration = 0.22f;
+    public float maxAlpha = 0.16f;
 
     float timer;
     Texture2D redTexture;
