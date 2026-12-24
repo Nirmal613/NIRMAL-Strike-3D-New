@@ -1,1 +1,7 @@
-using UnityEngine;\n\n// GameManager owns the mission result panel to prevent overlapping controls.\npublic class MissionUI : MonoBehaviour\n{\n    void OnGUI() { }\n}\n
+using UnityEngine;
+
+// GameManager owns the mission result panel to prevent overlapping controls.
+public class MissionUI : MonoBehaviour
+{
+    void OnGUI() { }
+}
